@@ -1,0 +1,9 @@
+﻿namespace DeviceLog.Domain.Models
+{
+    public class UserModel
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = null!;
+        public Guid AppUserId { get; set; }
+    }
+}

@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace DeviceLog.Domain.Models
+namespace DeviceLog.Infrastructure.Identity.Services
 {
-    public class User
+    public class IdentityService
     {
     }
 }
