@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="DeviceLog.Application/DeviceLog.Application.csproj" />
+  <Project Path="DeviceLog.Contracts/DeviceLog.Contracts.csproj" />
+  <Project Path="DeviceLog.Domain/DeviceLog.Domain.csproj" />
+  <Project Path="DeviceLog.Infrastructure/DeviceLog.Infrastructure.csproj" />
+  <Project Path="DeviceLog/DeviceLog.Api.csproj" />
+</Solution>
