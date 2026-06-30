@@ -1,4 +1,4 @@
-﻿namespace DeviceLog.Contracts.DTO
+﻿namespace DeviceLog.Contracts.DTO.User
 {
     public class UserDto
     {

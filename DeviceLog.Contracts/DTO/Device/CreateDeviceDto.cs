@@ -1,0 +1,10 @@
+﻿namespace DeviceLog.Contracts.DTO.Device
+{
+    public class CreateDeviceDto
+    {
+        public string Name { get; set; } = null!;
+        public string Ip { get; set; } = null!;
+        public Guid UserId { get; set; }
+        public string Location { get; set; } = null!;
+    }
+}
