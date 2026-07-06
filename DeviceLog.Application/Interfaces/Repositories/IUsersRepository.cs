@@ -6,7 +6,80 @@ namespace DeviceLog.Application.Interfaces.Repositories
     /// Defines the repository contract specifically for managing user accounts (<see cref="UserModel"/>).
     /// Inherits basic CRUD operations with a <see cref="Guid"/> as the primary identifier.
     /// </summary>
-    public interface IUsersRepository : IBasicCRUD<UserModel, Guid>
+    public interface IUsersRepository
     {
+        /// <summary>
+        /// Asynchronously creates a new user profile entity in the persistent storage using flat primitive properties.
+        /// </summary>
+        /// <param name="name">The name or username of the new user asset.</param>
+        /// <param name="appUserId">The unique identifier linking this profile to the core identity system.</param>
+        /// <param name="cancellationToken">A token to monitor for operation cancellation requests.</param>
+        /// <returns>A task containing the newly generated unique tracking identifier (<see cref="Guid"/>) assigned to the user.</returns>
+        Task<Guid> CreateAsync(string name, Guid appUserId, CancellationToken cancellationToken = default);
+
+
+        /// <summary>
+        /// Directly schedules the permanent removal of a user profile database record matching the provided tracking identifier.
+        /// Optimized to run as a single-roundtrip database deletion without prior object extraction into server memory.
+        /// </summary>
+        /// <param name="id">The unique identifier (GUID) of the user profile record to be deleted.</param>
+        /// <param name="ct">A token to monitor for operation cancellation requests.</param>
+        /// <returns>A task representing the asynchronous execution sequence.</returns>
+        Task DeleteAsync(Guid id, CancellationToken ct = default);
+
+        /// <summary>
+        /// Asynchronously retrieves a specific user domain profile model by its unique internal identifier.
+        /// </summary>
+        /// <param name="id">The unique identifier (GUID) of the user record.</param>
+        /// <param name="ct">A token to monitor for operation cancellation requests.</param>
+        /// <returns>A task representing the operation. The task result contains the <see cref="UserModel"/> if located; otherwise, <see langword="null"/>.</returns>
+        Task<UserModel?> GetByIdAsync(Guid id, CancellationToken ct = default);
+
+        /// <summary>
+        /// Asynchronously retrieves a user domain profile model by cross-referencing its core identity authentication system identifier.
+        /// Essential for resolving the active business profile using claims derived from JWT tokens or HTTP context security sessions.
+        /// </summary>
+        /// <param name="appUserId">The unique identifier (GUID) originating from the authentication infrastructure system.</param>
+        /// <param name="ct">A token to monitor for operation cancellation requests.</param>
+        /// <returns>
+        /// A task representing the asynchronous read operation. 
+        /// The task result contains the populated <see cref="UserModel"/> if found; otherwise, <see langword="null"/>.
+        /// </returns>
+        Task<UserModel?> GetByAppUserIdAsync(Guid appUserId, CancellationToken ct = default);
+
+        /// <summary>
+        /// Directly triggers a fast partial database update targeting user profile columns via flat primitive parameters.
+        /// Bypasses object change tracking loops and executes within a single remote database round-trip.
+        /// </summary>
+        /// <param name="id">The unique identifier (GUID) of the target user record being modified.</param>
+        /// <param name="name">The updated descriptive textual name or username for the profile asset.</param>
+        /// <param name="appUserId">The updated unique identifier linking this profile to the core identity system.</param>
+        /// <param name="isDeleted">Indicates whether the user account is soft-deleted (archived) from active directories.</param>
+        /// <param name="ct">A token to monitor for operation cancellation requests.</param>
+        /// <returns>
+        /// A task containing <see langword="true"/> if exactly one user record was located and modified; 
+        /// otherwise, <see langword="false"/> (e.g., if the user was concurrently removed from system persistence).
+        /// </returns>
+        Task<bool> UpdateFieldsAsync(Guid id, string name, Guid appUserId, bool isDeleted, CancellationToken ct = default);
+
+        /// <summary>
+        /// Asynchronously flags a user profile as soft-deleted (archived) in the database without permanent physical removal.
+        /// Executes directly within a single remote database round-trip, bypassing object change tracking loops.
+        /// </summary>
+        /// <param name="id">The unique identifier (GUID) of the user profile record to be archived.</param>
+        /// <param name="ct">A token to monitor for operation cancellation requests.</param>
+        /// <returns>
+        /// A task containing <see langword="true"/> if exactly one user record was located and flagged; 
+        /// otherwise, <see langword="false"/> (e.g., if the user record does not exist or was already physically deleted).
+        /// </returns>
+        Task<bool> SoftDeleteAsync(Guid id, CancellationToken ct = default);
+
+        /// <summary>
+        /// Asynchronously scans the persistent storage to compile a complete list of all registered user profiles.
+        /// Leverages tracking suspension optimizations for read-only pipeline execution efficiency.
+        /// </summary>
+        /// <param name="cancellationToken">A token to monitor for operation cancellation requests.</param>
+        /// <returns>A task representing the asynchronous operation. The task result contains an enumerable collection of pure domain <see cref="UserModel"/> instances.</returns>
+        Task<IEnumerable<UserModel>> ReadAllAsync(CancellationToken cancellationToken = default);
     }
 }

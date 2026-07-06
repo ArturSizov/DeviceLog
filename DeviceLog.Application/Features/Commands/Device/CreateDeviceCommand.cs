@@ -1,0 +1,11 @@
+﻿using DeviceLog.Contracts.Contracts.Response;
+using MediatR;
+
+namespace DeviceLog.Application.Features.Commands.Device
+{
+    /// <summary>
+    /// Command contract for creating an existing network device by its identifier.
+    /// Returns a standard <see cref="BaseIdResponse"/> containing the deleted record tracker.
+    /// </summary>
+    public record CreateDeviceCommand(string Name, string Ip, Guid UserId, bool IsMonitoringEnabled = true) : IRequest<BaseIdResponse>;
+}

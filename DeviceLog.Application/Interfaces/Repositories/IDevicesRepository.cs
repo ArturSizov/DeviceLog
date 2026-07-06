@@ -3,20 +3,79 @@
 namespace DeviceLog.Application.Interfaces.Repositories
 {
     /// <summary>
-    /// Defines the repository contract specifically for managing network devices (<see cref="DeviceModel"/>).
-    /// Inherits basic CRUD operations and provides specialized network-based query capabilities.
+    /// Defines the specialized data access contract for managing network devices.
+    /// Optimized for CQRS architectures by replacing generic CRUD constraints with high-performance, primitive-based operations.
     /// </summary>
-    public interface IDevicesRepository : IBasicCRUD<DeviceModel, Guid>
+    public interface IDevicesRepository
     {
         /// <summary>
-        /// Retrieves a network device by its unique IP address.
-        /// Useful for network log mapping, status updates, or preventing duplicate IP allocations.
+        /// Asynchronously retrieves a specific device domain model by its unique identifier.
         /// </summary>
-        /// <param name="ip">The IP address of the device to search for.</param>
-        /// <returns>
-        /// A task that represents the asynchronous operation. 
-        /// The task result contains the <see cref="DeviceModel"/> if found; otherwise, <see langword="null"/>.
-        /// </returns>
-        Task<DeviceModel?> GetDeviceByIpAsync(string ip);
+        /// <param name="id">The unique identifier (GUID) of the network device.</param>
+        /// <param name="ct">A token to monitor for operation cancellation requests.</param>
+        /// <returns>A task representing the operation. The task result contains the <see cref="DeviceModel"/> if located; otherwise, <see langword="null"/>.</returns>
+        Task<DeviceModel?> GetByIdAsync(Guid id, CancellationToken ct = default);
+
+        /// <summary>
+        /// Asynchronously queries the persistence layer for a network device matching a specific IP address.
+        /// </summary>
+        /// <param name="ip">The network IP address string to search for.</param>
+        /// <param name="ct">A token to monitor for operation cancellation requests.</param>
+        /// <returns>A task representing the operation. The task result contains the matching <see cref="DeviceModel"/> if found; otherwise, <see langword="null"/>.</returns>
+        Task<DeviceModel?> GetDeviceByIpAsync(string ip, CancellationToken ct = default);
+
+        /// <summary>
+        /// Asynchronously extracts a collection of all network devices allocated to a specific authorized user.
+        /// </summary>
+        /// <param name="userId">The unique identifier (GUID) of the user who owns the devices.</param>
+        /// <param name="ct">A token to monitor for operation cancellation requests.</param>
+        /// <returns>A task representing the operation. The task result contains an enumerable collection of <see cref="DeviceModel"/> instances.</returns>
+        Task<IEnumerable<DeviceModel>> GetByUserIdAsync(Guid userId, CancellationToken ct = default);
+
+        /// <summary>
+        /// Instantiates and schedules a new network device asset entity for record creation inside the database.
+        /// Consumes flat primitive parameters to remain agnostic of how entity identifiers or structures are generated.
+        /// </summary>
+        /// <param name="name">The descriptive textual name for the new network device asset.</param>
+        /// <param name="ip">The unique, valid network IP address string for the new device asset.</param>
+        /// <param name="userId">The unique identifier (GUID) of the user record who owns this device registration.</param>
+        /// /// <param name="isMonitoringEnabled">Sets a flag indicating whether the device is currently being monitored.</param>
+        /// <param name="ct">A token to monitor for operation cancellation requests.</param>
+        /// <returns>A task containing the newly generated unique tracking identifier (<see cref="Guid"/>) assigned to the created record.</returns>
+        Task<Guid> CreateAsync(string name, string ip, Guid userId, bool isMonitoringEnabled = true, CancellationToken ct = default);
+
+        /// <summary>
+        /// Directly schedules the permanent removal of a database record matching the provided tracking identifier.
+        /// Optimized to run as a single-roundtrip database deletion without prior object extraction into server memory.
+        /// </summary>
+        /// <param name="id">The unique identifier (GUID) of the device to be deleted.</param>
+        /// <param name="ct">A token to monitor for operation cancellation requests.</param>
+        /// <returns>A task representing the asynchronous execution sequence.</returns>
+        Task DeleteAsync(Guid id, CancellationToken ct = default);
+
+        /// <summary>
+        /// Directly triggers a fast partial database update targeting specific columns.
+        /// Bypasses object change tracking and performs the action within a single database round-trip.
+        /// </summary>
+        /// <param name="id">The unique identifier (GUID) of the target device record being modified.</param>
+        /// <param name="name">The updated descriptive textual name of the device asset.</param>
+        /// <param name="ip">The updated valid network IP address string for the device asset.</param>
+        /// <param name="userId">The unique identifier (GUID) of the user who owns this device registration.</param>
+        /// <param name="location">The updated physical or logical location description. Can be <see langword="null"/>.</param>
+        /// <param name="isMonitoringEnabled">Indicates whether the background ping monitoring is active for this device.</param>
+        /// <param name="ct">A token to monitor for operation cancellation requests.</param>
+        /// <returns>A task containing <see langword="true"/> if the device was successfully updated; otherwise, <see langword="false"/>.</returns>
+        Task<bool> UpdateFieldsAsync(Guid id, string name, string ip, Guid userId, string? location, bool isMonitoringEnabled, CancellationToken ct = default);
+
+        /// <summary>
+        /// Directly triggers a fast atomic update targeting only the online status column of a specific device.
+        /// Bypasses object change tracking and executes as a single database round-trip.
+        /// </summary>
+        /// <param name="id">The unique identifier (GUID) of the target device record being modified.</param>
+        /// <param name="isOnline">The new networking state value to apply. Set to <see langword="true"/> if reachable; otherwise, <see langword="false"/>.</param>
+        /// <param name="ct">A token to monitor for operation cancellation requests.</param>
+        /// <returns>A task containing <see langword="true"/> if the device status was successfully updated; otherwise, <see langword="false"/> (e.g., if the device was concurrently deleted).</returns>
+        Task<bool> UpdateStatusAsync(Guid id, bool isOnline, CancellationToken ct = default);
+
     }
 }
