@@ -123,6 +123,9 @@
   <data name="DeviceNotFound" xml:space="preserve">
     <value>Device with the specified identifier was not found</value>
   </data>
+  <data name="IPAddressCannotBeEmpty" xml:space="preserve">
+    <value>IP address cannot be empty.</value>
+  </data>
   <data name="Name" xml:space="preserve">
     <value>Name</value>
   </data>
@@ -131,5 +134,8 @@
   </data>
   <data name="ProvidedDeviceTrackerMustBeValidUniqueIdentifier" xml:space="preserve">
     <value>The provided device tracker must be a valid unique identifier</value>
+  </data>
+  <data name="SpecifiedTextIsNotValidIPAddress" xml:space="preserve">
+    <value>The specified text is not a valid IP address.</value>
   </data>
 </root>

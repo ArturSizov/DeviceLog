@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿using DeviceLog.Application.Properties;
+using FluentValidation;
 using System.Net;
 
 namespace DeviceLog.Application.Validations.Device
@@ -12,9 +13,9 @@ namespace DeviceLog.Application.Validations.Device
             {
                 RuleFor(ip => ip)
                     .NotEmpty()
-                    .WithMessage("IP address cannot be empty.")
+                    .WithMessage(Resource.IPAddressCannotBeEmpty)
                     .Must(BeAValidIpAddress)
-                    .WithMessage("The specified text is not a valid IP address.");
+                    .WithMessage(Resource.SpecifiedTextIsNotValidIPAddress);
             }
 
             /// <summary>

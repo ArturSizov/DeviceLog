@@ -123,6 +123,9 @@
   <data name="DeviceNotFound" xml:space="preserve">
     <value>Устройство с указанным идентификатором не найдено.</value>
   </data>
+  <data name="IPAddressCannotBeEmpty" xml:space="preserve">
+    <value>IP-адрес не может быть пустым.</value>
+  </data>
   <data name="Name" xml:space="preserve">
     <value>Имя</value>
   </data>
@@ -131,5 +134,8 @@
   </data>
   <data name="ProvidedDeviceTrackerMustBeValidUniqueIdentifier" xml:space="preserve">
     <value>Указанный идентификатор устройства должен быть действительным и уникальным.</value>
+  </data>
+  <data name="SpecifiedTextIsNotValidIPAddress" xml:space="preserve">
+    <value>Указанный текст не является допустимым IP-адресом.</value>
   </data>
 </root>

@@ -79,6 +79,15 @@ namespace DeviceLog.Application.Properties {
         }
         
         /// <summary>
+        ///   Ищет локализованную строку, похожую на IP address cannot be empty..
+        /// </summary>
+        internal static string IPAddressCannotBeEmpty {
+            get {
+                return ResourceManager.GetString("IPAddressCannotBeEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Ищет локализованную строку, похожую на Name.
         /// </summary>
         internal static string Name {
@@ -102,6 +111,15 @@ namespace DeviceLog.Application.Properties {
         internal static string ProvidedDeviceTrackerMustBeValidUniqueIdentifier {
             get {
                 return ResourceManager.GetString("ProvidedDeviceTrackerMustBeValidUniqueIdentifier", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Ищет локализованную строку, похожую на The specified text is not a valid IP address..
+        /// </summary>
+        internal static string SpecifiedTextIsNotValidIPAddress {
+            get {
+                return ResourceManager.GetString("SpecifiedTextIsNotValidIPAddress", resourceCulture);
             }
         }
     }

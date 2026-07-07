@@ -140,5 +140,10 @@ namespace DeviceLog.Infrastructure.Repositories
 
             return rowsAffected > 0;
         }
+
+        /// <inheritdoc/>
+        public async Task<bool> ExistsAsync(Guid userId, CancellationToken ct = default)
+            => await _dbContext.UsersEntity
+                .AnyAsync(u => u.Id == userId, ct);
     }
 }

@@ -1,4 +1,5 @@
 ﻿using DeviceLog.Application.Features.Commands.Device;
+using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Application.Properties;
 using FluentValidation;
 
@@ -15,18 +16,21 @@ namespace DeviceLog.Application.Validations.Device
         /// Uses dependency injection to compose structural validators for advanced properties like IP addresses.
         /// </summary>
         /// <param name="ipValidator">The injected validator instance responsible for checking individual IP address strings.</param>
-        public CreateDeviceCommandValidator(IValidator<string> ipValidator)
+        public CreateDeviceCommandValidator(IValidator<string> ipValidator, IUnitOfWork unitOfWork)
         {
-            // Validates the 'Name' property of the device
             RuleFor(x => x.Name)
                 .NotEmpty()
                 .WithName(Resource.Name)
                 .MinimumLength(2)
                 .MaximumLength(100);
 
-            // Validates the 'Ip' property by re-using the dedicated IpAddressValidator
             RuleFor(x => x.Ip)
                 .SetValidator(ipValidator);
+
+            RuleFor(x => x.UserId)
+                .MustAsync(async (userId, cancellationToken) =>
+                    await unitOfWork.UsersRepository.ExistsAsync(userId, cancellationToken))
+                .WithMessage("Указанный пользователь не существует.");
         }
     }
 }

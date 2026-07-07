@@ -4,6 +4,7 @@ using DeviceLog.Application.Common.Behaviors;
 using DeviceLog.Application.Common.Interfaces;
 using DeviceLog.Application.Features.Commands.Device;
 using DeviceLog.Application.Features.Commands.User;
+using DeviceLog.Application.Features.Handlers.Device;
 using DeviceLog.Application.Features.Queries.Device;
 using DeviceLog.Application.Features.Queries.User;
 using DeviceLog.Application.Interfaces.Repositories;
@@ -67,12 +68,12 @@ public partial class Program
             .RegisterServicesFromAssembly(typeof(UpdateDeviceStatusCommand).Assembly);
 
             //Behaviors
-            cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
-            cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
+            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+            cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));
         });
 
         // FluentValidation setup
-        builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+        builder.Services.AddValidatorsFromAssembly(typeof(CreateDeviceHandler).Assembly);
 
         // IDENTITY SETUP (Clean API approach: Core only, no cookie authentication conflicts)
         builder.Services.AddIdentityCore<AppUser>(options =>

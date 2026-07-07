@@ -81,5 +81,16 @@ namespace DeviceLog.Application.Interfaces.Repositories
         /// <param name="cancellationToken">A token to monitor for operation cancellation requests.</param>
         /// <returns>A task representing the asynchronous operation. The task result contains an enumerable collection of pure domain <see cref="UserModel"/> instances.</returns>
         Task<IEnumerable<UserModel>> ReadAllAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Asynchronously checks whether a user entity exists in the persistent store matching the specified identifier.
+        /// </summary>
+        /// <param name="userId">The unique identifier of the user to locate.</param>
+        /// <param name="ct">A token to monitor for execution cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation. 
+        /// The task result contains <see langword="true"/> if the user exists; otherwise, <see langword="false"/>.
+        /// </returns>
+        Task<bool> ExistsAsync(Guid userId, CancellationToken ct = default);
     }
 }

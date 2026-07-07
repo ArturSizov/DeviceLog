@@ -7,5 +7,5 @@ namespace DeviceLog.Application.Features.Commands.Device
     /// Command contract for creating an existing network device by its identifier.
     /// Returns a standard <see cref="BaseIdResponse"/> containing the deleted record tracker.
     /// </summary>
-    public record CreateDeviceCommand(string Name, string Ip, Guid UserId, bool IsMonitoringEnabled = true) : IRequest<BaseIdResponse>;
+    public record CreateDeviceCommand(string Name, string Ip, Guid UserId, string? Location, bool IsMonitoringEnabled = true) : IRequest<BaseIdResponse>;
 }
