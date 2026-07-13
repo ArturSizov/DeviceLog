@@ -65,21 +65,23 @@ namespace DeviceLog.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<bool>("IsDeleted")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AppUserId")
                         .IsUnique();
 
-                    b.HasIndex("Name")
-                        .IsUnique();
+                    b.HasIndex("IsDeleted");
 
-                    b.ToTable("UsersEntity");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("DeviceLog.Infrastructure.Identity.Users.AppRole", b =>
@@ -281,7 +283,9 @@ namespace DeviceLog.Infrastructure.Migrations
                 {
                     b.HasOne("DeviceLog.Infrastructure.Identity.Supply.UserEntity", "User")
                         .WithMany("Devices")
-                        .HasForeignKey("UserId");
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });
@@ -289,9 +293,10 @@ namespace DeviceLog.Infrastructure.Migrations
             modelBuilder.Entity("DeviceLog.Infrastructure.Identity.Supply.UserEntity", b =>
                 {
                     b.HasOne("DeviceLog.Infrastructure.Identity.Users.AppUser", "AppUser")
-                        .WithOne("Customer")
+                        .WithOne("UserEntity")
                         .HasForeignKey("DeviceLog.Infrastructure.Identity.Supply.UserEntity", "AppUserId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("AppUser");
                 });
@@ -363,7 +368,7 @@ namespace DeviceLog.Infrastructure.Migrations
 
             modelBuilder.Entity("DeviceLog.Infrastructure.Identity.Users.AppUser", b =>
                 {
-                    b.Navigation("Customer");
+                    b.Navigation("UserEntity");
 
                     b.Navigation("UserRoles");
                 });

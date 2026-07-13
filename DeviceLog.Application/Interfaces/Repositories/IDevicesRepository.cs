@@ -33,6 +33,14 @@ namespace DeviceLog.Application.Interfaces.Repositories
         Task<IEnumerable<DeviceModel>> GetByUserIdAsync(Guid userId, CancellationToken ct = default);
 
         /// <summary>
+        /// Retrieves all devices belonging to a user identified by their identity AppUserId.
+        /// </summary>
+        /// <param name="appUserId">The identity user GUID from ASP.NET Core Identity.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Collection of devices. Returns empty collection if user not found.</returns>
+        Task<IEnumerable<DeviceModel>> GetByAppUserIdAsync(Guid appUserId, CancellationToken ct = default);
+
+        /// <summary>
         /// Instantiates and schedules a new network device asset entity for record creation inside the database.
         /// Consumes flat primitive parameters to remain agnostic of how entity identifiers or structures are generated.
         /// </summary>

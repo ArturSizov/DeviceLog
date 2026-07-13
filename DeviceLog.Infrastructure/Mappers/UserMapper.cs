@@ -18,7 +18,8 @@ namespace DeviceLog.Application.Mapping
         public static UserEntity ToEntity(this UserModel model) => new()
         {
             Id = model.Id,
-            Name = model.Name
+            Name = model.Name,
+            AppUserId = model.AppUserId
         };
 
         /// <summary>
@@ -30,7 +31,8 @@ namespace DeviceLog.Application.Mapping
         public static UserModel ToModel(this UserEntity entity) => new()
         {
             Id = entity.Id,
-            Name = entity.Name
+            Name = entity.Name,
+            AppUserId = entity.AppUserId
         };
     }
 }

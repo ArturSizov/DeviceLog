@@ -1,27 +1,22 @@
-﻿using DeviceLog.Application.Properties;
+﻿using DeviceLog.Contracts.Errors;
 using FluentValidation;
-using System.Net;
 
 namespace DeviceLog.Application.Validations.Device
 {
     /// <summary>
-    /// Validator for checking the correctness of an IPv4 or IPv6 address string.
+    /// Validates IP address format.
     /// </summary>
     public class IpAddressValidator : AbstractValidator<string>
+    {
+        public IpAddressValidator()
         {
-            public IpAddressValidator()
-            {
-                RuleFor(ip => ip)
-                    .NotEmpty()
-                    .WithMessage(Resource.IPAddressCannotBeEmpty)
-                    .Must(BeAValidIpAddress)
-                    .WithMessage(Resource.SpecifiedTextIsNotValidIPAddress);
-            }
-
-            /// <summary>
-            /// Business rule to verify if the string can be parsed into a valid network IP address.
-            /// </summary>
-            private bool BeAValidIpAddress(string ip)
-                => IPAddress.TryParse(ip, out _);
+            RuleFor(x => x)
+                .NotEmpty()
+                .WithErrorCode(ErrorCodes.IpAddressRequired)
+                .WithMessage("IP address is required")
+                .Matches(@"^(\d{1,3}\.){3}\d{1,3}$")
+                .WithErrorCode(ErrorCodes.InvalidIpAddress)
+                .WithMessage("Invalid IP address format");
+        }
     }
-    }
+}

@@ -1,293 +1,244 @@
 ﻿using DeviceLog.Application.Common.Interfaces;
-using DeviceLog.Application.Interfaces.Services;
+using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Contracts.Contracts.Response;
+using DeviceLog.Contracts.Errors;
+using DeviceLog.Infrastructure.Identity.Supply;
 using DeviceLog.Infrastructure.Identity.Users;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
 
 namespace DeviceLog.Infrastructure.Identity.Services
 {
+    /// <summary>
+    /// Implements identity and authentication operations using ASP.NET Core Identity.
+    /// </summary>
     public class IdentityService : IIdentityService
     {
         /// <summary>
-        /// Asp user manager
+        /// Manages user creation, deletion, password validation, and lockout.
         /// </summary>
         private readonly UserManager<AppUser> _userManager;
 
         /// <summary>
-        /// User role manager
+        /// Manages role existence checks and role assignment.
         /// </summary>
         private readonly RoleManager<AppRole> _roleManager;
 
         /// <summary>
-        /// Logger
-        /// </summary>
-        private readonly ILogger<IdentityService> _logger;
-
-        /// <summary>
-        /// Token service
+        /// Generates JWT access tokens for authenticated users.
         /// </summary>
         private readonly ITokenService _tokenService;
-
-
         /// <summary>
-        /// Ctor
+        /// Initializes the identity service with required ASP.NET Core Identity dependencies.
         /// </summary>
-        /// <param name="logger"></param>
-        /// <param name="userManager"></param>
-        /// <param name="roleManager"></param>
-        /// <param name="tokenService"></param>
-        public IdentityService(ILogger<IdentityService> logger, UserManager<AppUser> userManager, RoleManager<AppRole> roleManager,
-             ITokenService tokenService)
+        /// <param name="userManager">User manager for identity operations.</param>
+        /// <param name="roleManager">Role manager for role validation and assignment.</param>
+        /// <param name="tokenService">Token generator for JWT creation.</param>
+        public IdentityService(UserManager<AppUser> userManager, RoleManager<AppRole> roleManager, ITokenService tokenService)
         {
-            _logger = logger;
             _userManager = userManager;
             _roleManager = roleManager;
             _tokenService = tokenService;
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> CreateAccountAsync(string email, string password, string role)
-        {
-            try
-            {
-                var roleExists = await _roleManager.RoleExistsAsync(role);
-
-                if (!roleExists)
-                {
-                    _logger.LogError("Attempted to register with a non-existent role: {Role}", role);
-                    return BaseIdResponse.Failure([$"Role '{role}' does not exist in the system."]);
-                }
-
-                var user = new AppUser
-                {
-                    Id = Guid.NewGuid(),
-                    UserName = email,
-                    Email = email,
-                    EmailConfirmed = true
-                };
-
-                var result = await _userManager.CreateAsync(user, password);
-
-                if (!result.Succeeded)
-                {
-                    var errors = result.Errors.Select(e => e.Description);
-                    return BaseIdResponse.Failure(errors);
-                }
-
-                var roleResult = await _userManager.AddToRoleAsync(user, role);
-
-                if (!roleResult.Succeeded)
-                {
-                    var errors = roleResult.Errors.Select(e => e.Description);
-                    return BaseIdResponse.Failure(errors);
-                }
-
-                _logger.LogInformation("Account {Email} created with ID {UserId}", email, user.Id);
-
-                return BaseIdResponse.Success(user.Id);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to create account: {Message}", ex.Message);
-                return BaseIdResponse.Failure([$"Failed to create account: {ex.Message}"]);
-            }
-        }
-
-        /// <inheritdoc/>
-        public async Task<bool> CheckPasswordAsync(string email, string password)
-        {
-            try
-            {
-                _logger.LogInformation("Initiating runtime password validation trace cycle for email target: {Email}", email);
-
-                var user = await _userManager.FindByEmailAsync(email);
-
-                if (user == null)
-                {
-                    _logger.LogWarning("Authentication sequence suspended downstream. Requested identity footprint target {Email} is not registered.", email);
-                    return false;
-                }
-
-                bool isPasswordValid = await _userManager.CheckPasswordAsync(user, password);
-
-                if (!isPasswordValid)
-                {
-                    _logger.LogWarning("Authentication verification rejected. Invalid credentials provided for identity reference target: {Email}", email);
-                    return false;
-                }
-
-                _logger.LogInformation("Authentication validation completed successfully. Access token generation cleared for user target: {Email}", email);
-                return true;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "A critical system exception disrupted the cryptographic password verification flow loops for email target: {Email}", email);
-                return false;
-            }
-        }
-
-        /// <inheritdoc/>
-        public async Task<IList<string>> GetUserRolesAsync(string userId)
-        {
-            try
-            {
-                _logger.LogInformation("Fetching security role identities for user account ID: {UserId}", userId);
-
-                var user = await _userManager.FindByIdAsync(userId);
-
-                if (user == null)
-                {
-                    _logger.LogWarning("Role lookup suspended. User account {UserId} does not exist in the store.", userId);
-                    return [];
-                }
-
-                var roles = await _userManager.GetRolesAsync(user);
-
-                _logger.LogInformation("Successfully retrieved system roles for user {UserId}. Active roles: [{Roles}]",
-                    userId, string.Join(", ", roles));
-
-                return roles;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "A critical infrastructure error occurred while resolving role states for user: {UserId}", userId);
-
-                return [];
-            }
-        }
-
-        /// <inheritdoc/>
         public async Task<BaseResponse<LoginResponse>> LoginAsync(string email, string password)
         {
-            try
+            var user = await _userManager.FindByEmailAsync(email);
+
+            if (user == null || !await _userManager.CheckPasswordAsync(user, password))
+                return BaseResponse<LoginResponse>.ValidationError("Credentials", ErrorCodes.InvalidCredentials, "Invalid email or password");
+
+            if (user.UserEntity?.IsDeleted == true)
+                return BaseResponse<LoginResponse>.ValidationError("Account", ErrorCodes.AccountDeactivated, "Account is deactivated");
+
+            var roles = await _userManager.GetRolesAsync(user);
+
+            var (token, expiration) = _tokenService.GenerateJwtToken(
+                user.Id.ToString(),
+                user.UserName ?? email,
+                roles);
+
+            return BaseResponse<LoginResponse>.Success(new LoginResponse
             {
-                _logger.LogInformation("Attempting login verification authentication parameters sequence workflow loop for email: {Email}", email);
-
-                var user = await _userManager.FindByEmailAsync(email);
-
-                if (user == null || !await _userManager.CheckPasswordAsync(user, password))
-                {
-                    _logger.LogWarning("Authentication flow blocked downstream. Incorrect credentials provided for signature target identifier.");
-
-                    return BaseResponse<LoginResponse>.Failure("Incorrect email or password.");
-                }
-
-                var roles = await _userManager.GetRolesAsync(user);
-
-                var (token, expiration) = _tokenService.GenerateJwtToken(user.Id.ToString(), user.UserName ?? string.Empty, roles);
-
-                var loginResponsePayload = new LoginResponse
-                {
-                    Token = token,
-                    UserId = user.Id,
-                    Roles = roles,
-                    Expiration = expiration
-                };
-
-                _logger.LogInformation("The identity verification sequence concluded successfully. User account ID: {UserId} authorized.", user.Id);
-
-                return BaseResponse<LoginResponse>.Success(loginResponsePayload);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "A critical runtime system error disrupted the user lifecycle authentication processing pipeline pipeline execution blocks.");
-
-                return BaseResponse<LoginResponse>.Failure("A critical server exception tracking error occurred during user authentication workflow operations.");
-            }
+                Token = token,
+                UserId = user.Id,
+                Roles = roles,
+                Expiration = expiration
+            });
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> DeleteAccountAsync(Guid appUserId)
+        public async Task<BaseIdResponse> CreateAccountAsync(string email, string password, string name, string role = "User")
         {
-            try
+            if (!await _roleManager.RoleExistsAsync(role))
+                return BaseIdResponse.ValidationError("Role", ErrorCodes.RoleNotFound, $"Role '{role}' does not exist");
+
+            if (await _userManager.FindByEmailAsync(email) != null)
+                return BaseIdResponse.ValidationError("Email", ErrorCodes.EmailAlreadyExists, "Email already registered");
+
+            var appUser = new AppUser
             {
-                _logger.LogInformation("Initiating core identity authentication provider account deletion cascade loop for tracker key: {Id}", appUserId);
-
-                var user = await _userManager.FindByIdAsync(appUserId.ToString());
-
-                if (user == null)
+                Id = Guid.NewGuid(),
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true,
+                UserEntity = new UserEntity
                 {
-                    _logger.LogWarning("Account extraction operation suspended. User entity credential trace {Id} was not located.", appUserId);
-
-                    return BaseIdResponse.Failure($"User with account credential link ID {appUserId} not found inside identity registry context.");
+                    Id = Guid.NewGuid(),
+                    Name = name,
+                    IsDeleted = false
                 }
+            };
 
-                var result = await _userManager.DeleteAsync(user);
+            var result = await _userManager.CreateAsync(appUser, password);
 
-                if (!result.Succeeded)
-                {
-                    var systemErrorsCollection = result.Errors.Select(e => e.Description);
+            if (!result.Succeeded)
+                return BaseIdResponse.Failure(result.Errors.Select(e => e.Description));
 
-                    _logger.LogError("The database internal user identity management engine rejected the deletion query cascade. Reason traces: {Errors}",
-                        string.Join(", ", systemErrorsCollection));
+            var roleResult = await _userManager.AddToRoleAsync(appUser, role);
 
-                    return BaseIdResponse.Failure(systemErrorsCollection);
-                }
-
-                _logger.LogInformation("Core user authorization baseline profiles wiped completely. Identity target ID: {Id} deleted.", appUserId);
-
-                return BaseIdResponse.Success(user.Id);
-            }
-            catch (Exception ex)
+            if (!roleResult.Succeeded)
             {
-                _logger.LogCritical(ex, "An unhandled execution crash disrupted the internal membership authorization persistence transaction thread loops.");
-
-                return BaseIdResponse.Failure("A critical identity manager crash occurred while executing the request account deletion sequence.");
+                await _userManager.DeleteAsync(appUser);
+                return BaseIdResponse.Failure(roleResult.Errors.Select(e => e.Description));
             }
+
+            return BaseIdResponse.Success(appUser.Id);
+        }
+
+        /// <inheritdoc/>
+        public async Task<BaseIdResponse> CheckPasswordAsync(string email, string password)
+        {
+            var user = await _userManager.FindByEmailAsync(email);
+
+            if (user == null)
+                return BaseIdResponse.ValidationError("Email", ErrorCodes.UserNotFound, "User not found");
+
+            var isValid = await _userManager.CheckPasswordAsync(user, password);
+
+            return isValid
+                ? BaseIdResponse.Success(user.Id)
+                : BaseIdResponse.ValidationError("Password", ErrorCodes.InvalidCredentials, "Invalid password");
+        }
+
+        /// <inheritdoc/>
+        public async Task<BaseResponse<IList<string>>> GetUserRolesAsync(Guid userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+
+            if (user == null)
+                return BaseResponse<IList<string>>.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
+
+            var roles = await _userManager.GetRolesAsync(user);
+            return BaseResponse<IList<string>>.Success(roles);
+        }
+
+        /// <inheritdoc/>
+        public async Task<BaseIdResponse> DeleteAccountAsync(Guid userId)
+        {
+            var user = await _userManager.Users
+                 .Include(u => u.UserEntity)
+                 .ThenInclude(u => u!.Devices)
+                 .FirstOrDefaultAsync(u => u.Id == userId);
+
+            if (user == null)
+                return BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
+
+            if (user.UserEntity?.Devices.Any() == true)
+                return BaseIdResponse.ValidationError(
+                    "Devices", ErrorCodes.ValidationFailed,
+                    $"Cannot delete user. {user.UserEntity.Devices.Count} device(s) still assigned.");
+
+            var result = await _userManager.DeleteAsync(user);
+
+            return result.Succeeded
+                ? BaseIdResponse.Success(userId)
+                : BaseIdResponse.ValidationError("UserId", ErrorCodes.ValidationFailed,
+                    result.Errors.First().Description);
         }
 
         /// <inheritdoc/>
         public async Task<BaseIdResponse> BlockAccountAsync(Guid appUserId)
         {
-            try
-            {
-                _logger.LogInformation("Attempting administrative lockout sequence for Identity User ID: {Id}", appUserId);
+            var user = await _userManager.Users
+                .Include(u => u.UserEntity)
+                .FirstOrDefaultAsync(u => u.Id == appUserId);
 
-                var user = await _userManager.FindByIdAsync(appUserId.ToString());
-                if (user == null)
-                {
-                    _logger.LogWarning("Lockout routine suspended. Identity User record with ID {Id} was not located.", appUserId);
-                    return BaseIdResponse.Failure($"Identity security account with ID {appUserId} not found.");
-                }
+            if (user == null)
+                return BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
 
-                var setLockoutEnabledResult = await _userManager.SetLockoutEnabledAsync(user, true);
-                if (!setLockoutEnabledResult.Succeeded)
-                {
-                    _logger.LogError("Identity Provider failed to alter Lockout configuration state for user: {Id}", appUserId);
+            await _userManager.SetLockoutEnabledAsync(user, true);
+            await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
 
-                    var errorsList = new List<string>();
-                    foreach (var err in setLockoutEnabledResult.Errors)
-                        errorsList.Add($"{err.Code}: {err.Description}");
+            user.UserEntity?.IsDeleted = true;
 
-                    return BaseIdResponse.Failure(errorsList);
-                }
-
-                var distantFutureOffset = new DateTimeOffset(2099, 12, 31, 23, 59, 59, TimeSpan.Zero);
-                var lockoutResult = await _userManager.SetLockoutEndDateAsync(user, distantFutureOffset);
-
-                if (!lockoutResult.Succeeded)
-                {
-                    _logger.LogError("Identity Provider rejected structural account lockout execution date payload for user: {Id}", appUserId);
-
-                    var errorsList = new List<string>();
-                    foreach (var err in lockoutResult.Errors)
-                        errorsList.Add($"{err.Code}: {err.Description}");
-
-                    return BaseIdResponse.Failure(errorsList);
-                }
-
-                await _userManager.UpdateSecurityStampAsync(user);
-
-                _logger.LogInformation("Administrative account lockout execution pipeline finalized successfully for user: {Id}", appUserId);
-                return BaseIdResponse.Success(appUserId);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogCritical(ex, "A critical unhandled framework exception crashed the internal security account lockout routine for target: {Id}", appUserId);
-                return BaseIdResponse.Failure("An unexpected internal identity infrastructure exception occurred.");
-            }
+            await _userManager.UpdateAsync(user);
+            return BaseIdResponse.Success(appUserId);
         }
 
+        /// <inheritdoc/>
+        public async Task<BaseIdResponse> UnblockAccountAsync(Guid appUserId)
+        {
+            var user = await _userManager.Users
+                .Include(u => u.UserEntity)
+                .FirstOrDefaultAsync(u => u.Id == appUserId);
+
+            if (user == null)
+                return BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
+
+            await _userManager.SetLockoutEndDateAsync(user, null);
+
+            user.UserEntity?.IsDeleted = false;
+
+            await _userManager.UpdateAsync(user);
+            return BaseIdResponse.Success(appUserId);
+        }
+
+        /// <inheritdoc/>
+        public async Task<BaseIdResponse> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+
+            if (user == null)
+                return BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
+
+            var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+
+            return result.Succeeded
+               ? BaseIdResponse.Success(userId)
+               : BaseIdResponse.ValidationError("UserId", ErrorCodes.ValidationFailed,
+                   result.Errors.First().Description);
+        }
+
+        /// <inheritdoc/>
+        public async Task<BaseIdResponse> EmailExistsAsync(string email)
+        {
+            var user = await _userManager.FindByEmailAsync(email);
+
+            return user != null
+                ? BaseIdResponse.Success(user.Id)
+                : BaseIdResponse.ValidationError("Email", ErrorCodes.UserNotFound, "User with this email not found");
+        }
+
+        /// <inheritdoc/>
+        public async Task<BaseIdResponse> FindIdByEmailAsync(string email)
+        {
+            var user = await _userManager.FindByEmailAsync(email);
+
+            return user != null
+                ? BaseIdResponse.Success(user.Id)
+                : BaseIdResponse.ValidationError("Email", ErrorCodes.UserNotFound, "User with this email not found");
+        }
+
+        /// <inheritdoc/>
+        public async Task<BaseResponse<string>> GetEmailByAppUserIdAsync(Guid appUserId)
+        {
+            var user = await _userManager.FindByIdAsync(appUserId.ToString());
+
+            return user != null
+                ? BaseResponse<string>.Success(user.Email!)
+                : BaseResponse<string>.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
+        }
     }
 }

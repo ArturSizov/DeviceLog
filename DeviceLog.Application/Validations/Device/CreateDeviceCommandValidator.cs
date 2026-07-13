@@ -1,36 +1,39 @@
 ﻿using DeviceLog.Application.Features.Commands.Device;
 using DeviceLog.Application.Interfaces.Repositories;
-using DeviceLog.Application.Properties;
+using DeviceLog.Contracts.Errors;
 using FluentValidation;
 
 namespace DeviceLog.Application.Validations.Device
 {
     /// <summary>
-    /// Validator responsible for enforcing business rules and format constraints on the <see cref="CreateDeviceCommand"/>.
-    /// Executes automatically within the MediatR pipeline before the corresponding command handler is invoked.
+    /// Validates <see cref="CreateDeviceCommand"/> with machine-readable error codes.
+    /// Executes in MediatR pipeline before command handler.
     /// </summary>
     public class CreateDeviceCommandValidator : AbstractValidator<CreateDeviceCommand>
     {
-        /// <summary>
-        /// Initializes a new instance of the <see cref="CreateDeviceCommandValidator"/> class.
-        /// Uses dependency injection to compose structural validators for advanced properties like IP addresses.
-        /// </summary>
-        /// <param name="ipValidator">The injected validator instance responsible for checking individual IP address strings.</param>
-        public CreateDeviceCommandValidator(IValidator<string> ipValidator, IUnitOfWork unitOfWork)
+        public CreateDeviceCommandValidator(
+            IValidator<string> ipValidator,
+            IUnitOfWork unitOfWork)
         {
             RuleFor(x => x.Name)
                 .NotEmpty()
-                .WithName(Resource.Name)
+                .WithErrorCode(ErrorCodes.NameRequired)
+                .WithMessage("Device name is required")
                 .MinimumLength(2)
-                .MaximumLength(100);
+                .WithErrorCode(ErrorCodes.ValidationFailed)
+                .WithMessage("Device name must be at least 2 characters")
+                .MaximumLength(100)
+                .WithErrorCode(ErrorCodes.MaxLengthExceeded)
+                .WithMessage("Device name must not exceed 100 characters");
 
             RuleFor(x => x.Ip)
                 .SetValidator(ipValidator);
 
             RuleFor(x => x.UserId)
-                .MustAsync(async (userId, cancellationToken) =>
-                    await unitOfWork.UsersRepository.ExistsAsync(userId, cancellationToken))
-                .WithMessage("Указанный пользователь не существует.");
+                .MustAsync(async (userId, ct) =>
+                    await unitOfWork.UsersRepository.ExistsUserAsync(userId, ct))
+                .WithErrorCode(ErrorCodes.UserNotFound)
+                .WithMessage("Specified user does not exist");
         }
     }
 }

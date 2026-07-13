@@ -12,14 +12,10 @@ namespace DeviceLog.Infrastructure.Configurations
     {
         public void Configure(EntityTypeBuilder<AppUser> builder)
         {
-            builder.HasMany(ur => ur.UserRoles)
-                   .WithOne(u => u.UserApp)
-                   .HasForeignKey(u => u.UserId)
-                   .IsRequired();
-            builder.HasOne(x => x.Customer)
-                   .WithOne(u => u.AppUser)
-                   .HasForeignKey<UserEntity>(c => c.AppUserId)
-                   .IsRequired(false);
+            builder.HasMany(u => u.UserRoles)
+                .WithOne(ur => ur.UserApp)
+                .HasForeignKey(ur => ur.UserId)
+                .IsRequired();
         }
     }
 }

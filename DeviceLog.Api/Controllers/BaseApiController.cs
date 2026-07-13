@@ -1,7 +1,7 @@
 ﻿using DeviceLog.Contracts.Contracts.Response;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ProSpace.Api.Controllers
+namespace DeviceLog.Api.Controllers
 {
     /// <summary>
     /// Abstract foundational API controller providing centralized, reusable response processing 
@@ -74,9 +74,8 @@ namespace ProSpace.Api.Controllers
             if (!response.IsSuccess)
             {
                 if (response.ValidationErrors is not null && response.ValidationErrors.Count > 0)
-                {
                     return BadRequest(response);
-                }
+
 
                 var errors = response.Errors ?? [];
 

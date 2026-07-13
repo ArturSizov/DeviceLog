@@ -8,7 +8,7 @@ namespace DeviceLog.Infrastructure.Identity.Users
     /// </summary>
     public class AppUser : IdentityUser<Guid>
     {
-        public UserEntity? Customer { get; set; }
+        public UserEntity? UserEntity { get; set; }
 
         public ICollection<AppUserRole> UserRoles { get; set; } = [];
     }

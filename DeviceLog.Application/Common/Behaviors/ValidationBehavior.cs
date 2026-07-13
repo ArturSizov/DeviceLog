@@ -1,61 +1,82 @@
-﻿using DeviceLog.Application.Common.Exceptions;
+﻿using DeviceLog.Contracts.Contracts.Response;
 using FluentValidation;
 using MediatR;
+
 namespace DeviceLog.Application.Common.Behaviors
 {
     /// <summary>
-    /// A generic MediatR pipeline behavior that automatically enforces FluentValidation rules 
-    /// on all incoming commands and queries before reaching their handlers.
+    /// MediatR pipeline behavior for request validation.
+    /// Returns structured validation errors without throwing exceptions.
     /// </summary>
-    /// <typeparam name="TRequest">The incoming MediatR request contract.</typeparam>
-    /// <typeparam name="TResponse">The expected execution result envelope.</typeparam>
-    public class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse> where TRequest : IRequest<TResponse>
+    /// <typeparam name="TRequest">Command/Query type.</typeparam>
+    /// <typeparam name="TResponse">Response type.</typeparam>
+    public class ValidationBehavior<TRequest, TResponse>
+     : IPipelineBehavior<TRequest, TResponse>
+     where TRequest : IRequest<TResponse>
     {
         private readonly IEnumerable<IValidator<TRequest>> _validators;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="ValidationBehavior{TRequest, TResponse}"/> class.
-        /// Injection of all registered validators matching the request type.
-        /// </summary>
         public ValidationBehavior(IEnumerable<IValidator<TRequest>> validators)
-        {
-            _validators = validators;
-        }
+            => _validators = validators;
 
-        public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
+        public async Task<TResponse> Handle(
+            TRequest request,
+            RequestHandlerDelegate<TResponse> next,
+            CancellationToken cancellationToken)
         {
-            // If no validators are registered for this specific command, skip to the next step
             if (!_validators.Any())
                 return await next();
 
-
-            // Execute all matching validation rules asynchronously
             var context = new ValidationContext<TRequest>(request);
             var validationResults = await Task.WhenAll(
                 _validators.Select(v => v.ValidateAsync(context, cancellationToken))
             );
 
-            // Group all failures by property name into a dictionary format
             var failures = validationResults
                 .SelectMany(r => r.Errors)
                 .Where(f => f != null)
                 .GroupBy(
                     x => x.PropertyName,
-                    x => x.ErrorMessage,
-                    (propertyName, errorMessages) => new { propertyName, errorMessages }
+                    x => $"[{x.ErrorCode}] {x.ErrorMessage}",
+                    (propertyName, errorMessages) => new
+                    {
+                        Property = propertyName,
+                        Errors = errorMessages.ToArray()
+                    }
                 )
                 .ToDictionary(
-                    x => x.propertyName,
-                    x => x.errorMessages.ToArray()
+                    x => x.Property,
+                    x => x.Errors
                 );
 
-            // If any validation constraints are violated, halt execution and throw the custom exception
             if (failures.Count > 0)
-                throw new ValidationAppException(failures);
+                return CreateValidationError(failures);
 
-
-            // Continue down the pipeline to the handler if everything is valid
             return await next(cancellationToken);
+        }
+
+        private static TResponse CreateValidationError(Dictionary<string, string[]> errors)
+        {
+            var responseType = typeof(TResponse);
+
+            if (responseType == typeof(BaseResponse))
+                return (TResponse)(object)BaseResponse.ValidationError(errors);
+
+            if (responseType.IsGenericType &&
+                responseType.GetGenericTypeDefinition() == typeof(BaseResponse<>))
+            {
+                var dataType = responseType.GetGenericArguments()[0];
+                var genericType = typeof(BaseResponse<>).MakeGenericType(dataType);
+                var method = genericType.GetMethod("ValidationError", [typeof(Dictionary<string, string[]>)]);
+
+                return (TResponse)method!.Invoke(null, [errors])!;
+            }
+
+            if (responseType == typeof(BaseIdResponse))
+                return (TResponse)(object)BaseIdResponse.ValidationError(errors);
+
+            throw new InvalidOperationException(
+                $"Cannot create validation error response for {responseType.Name}");
         }
     }
 }

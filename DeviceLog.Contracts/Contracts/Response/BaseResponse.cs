@@ -3,177 +3,191 @@
 namespace DeviceLog.Contracts.Contracts.Response
 {
     /// <summary>
-    /// Represents the base structure for all API responses.
-    /// Used directly to return operational failures and validation errors.
+    /// Represents a single validation error with machine-readable code for frontend localization.
+    /// </summary>
+    public class ValidationError
+    {
+        /// <summary>
+        /// Machine-readable error code (e.g., "AUTH-001") for frontend localization.
+        /// </summary>
+        public string Code { get; init; } = string.Empty;
+
+        /// <summary>
+        /// Human-readable fallback error message.
+        /// </summary>
+        public string Message { get; init; } = string.Empty;
+    }
+
+    /// <summary>
+    /// Base API response without data payload.
+    /// Used for operations that return only success/failure status.
     /// </summary>
     public class BaseResponse
     {
         /// <summary>
-        /// Gets a value indicating whether the operation completed successfully.
+        /// Indicates whether the operation completed successfully.
         /// </summary>
-        /// <example>false</example>
         public bool IsSuccess { get; init; }
 
         /// <summary>
-        /// Gets general error messages describing why the operation failed.
-        /// Omitted from JSON if null or empty.
+        /// General error messages. Omitted from JSON if null or empty.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public IEnumerable<string>? Errors { get; init; }
 
         /// <summary>
-        /// Gets structured validation errors mapped by property name (e.g., "Ip" -> ["Invalid format"]).
-        /// Omitted from JSON if null or empty. Perfect for mobile/frontend form mapping.
+        /// Validation errors mapped by property name. Omitted from JSON if null or empty.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, string[]>? ValidationErrors { get; init; }
 
+        /// <summary>
+        /// Base constructor for all response types.
+        /// </summary>
         protected BaseResponse(bool isSuccess, IEnumerable<string>? errors, Dictionary<string, string[]>? validationErrors = null)
         {
             IsSuccess = isSuccess;
             Errors = errors != null && errors.Any() ? errors : null;
-            ValidationErrors = validationErrors != null && validationErrors.Any() ? validationErrors : null;
+            ValidationErrors = validationErrors != null && validationErrors.Count != 0 ? validationErrors : null;
         }
 
+        /// <summary>
+        /// Creates a failed response with a single general error.
+        /// </summary>
         public static BaseResponse Failure(string singleError)
             => new(false, [singleError]);
 
+        /// <summary>
+        /// Creates a failed response with multiple general errors.
+        /// </summary>
         public static BaseResponse Failure(IEnumerable<string> errors)
             => new(false, errors);
 
         /// <summary>
-        /// Creates a failed response containing precise validation errors for form fields.
+        /// Creates a failed response with property-specific validation errors.
         /// </summary>
         public static BaseResponse ValidationError(Dictionary<string, string[]> validationErrors)
             => new(false, null, validationErrors);
+
+        /// <summary>
+        /// Creates a failed response with a single validation error for a specific property.
+        /// </summary>
+        /// <param name="key">Property name (e.g., "Email", "Password").</param>
+        /// <param name="errorMessage">Error description.</param>
+        public static BaseResponse ValidationError(string key, string errorMessage)
+            => new(false, null, new Dictionary<string, string[]> { { key, [errorMessage] } });
+
+        /// <summary>
+        /// Creates a failed response with a single validation error containing code and message.
+        /// </summary>
+        /// <param name="key">Property name (e.g., "Email", "Password").</param>
+        /// <param name="code">Machine-readable error code (e.g., "AUTH-001").</param>
+        /// <param name="message">Human-readable error description.</param>
+        public static BaseResponse ValidationError(string key, string code, string message)
+            => new(false, null, new Dictionary<string, string[]> { { key, [$"[{code}] {message}"] } });
     }
 
     /// <summary>
-    /// Represents an API response for resource creation or deletion operations that return only a unique identifier.
-    /// Excludes the 'Data' payload property from the schema and JSON structure.
+    /// API response for operations that return only a unique identifier.
+    /// Used for create, delete, and update confirmations.
     /// </summary>
     public class BaseIdResponse : BaseResponse
     {
         /// <summary>
-        /// Gets the unique identifier of the affected, created, or deleted record.
+        /// Unique identifier of the affected entity.
         /// </summary>
         public Guid Id { get; init; }
 
-        /// <summary>
-        /// Initializes a new successful instance of the <see cref="BaseIdResponse"/> class with an identifier.
-        /// </summary>
-        /// <param name="id">The unique identifier associated with the success response.</param>
         private BaseIdResponse(Guid id) : base(true, null) => Id = id;
-
-        /// <summary>
-        /// Initializes a new failed instance of the <see cref="BaseIdResponse"/> class with general errors.
-        /// </summary>
-        /// <param name="errors">The collection of error messages generated during execution.</param>
         private BaseIdResponse(IEnumerable<string>? errors) : base(false, errors) => Id = Guid.Empty;
-
-        /// <summary>
-        /// Initializes a new failed instance of the <see cref="BaseIdResponse"/> class with specific validation errors.
-        /// </summary>
-        /// <param name="validationErrors">The dictionary of property-specific validation errors.</param>
         private BaseIdResponse(Dictionary<string, string[]> validationErrors) : base(false, null, validationErrors) => Id = Guid.Empty;
 
         /// <summary>
-        /// Creates a successful response containing only a unique identifier.
+        /// Creates a successful response with entity identifier.
         /// </summary>
-        /// <param name="id">The unique identifier of the processed record.</param>
-        /// <returns>A successful <see cref="BaseIdResponse"/> containing the ID.</returns>
         public static BaseIdResponse Success(Guid id) => new(id);
 
         /// <summary>
-        /// Creates a failed response containing a single error message typed as <see cref="BaseIdResponse"/>.
+        /// Creates a failed response with a single general error.
         /// </summary>
-        /// <param name="singleError">The textual description of the application error.</param>
-        /// <returns>A failed <see cref="BaseIdResponse"/> containing the error message.</returns>
         public static new BaseIdResponse Failure(string singleError) => new([singleError]);
 
         /// <summary>
-        /// Creates a failed response containing a collection of structured errors typed as <see cref="BaseIdResponse"/>.
+        /// Creates a failed response with multiple general errors.
         /// </summary>
-        /// <param name="errors">A collection of textual error descriptions.</param>
-        /// <returns>A failed <see cref="BaseIdResponse"/> containing the errors collection.</returns>
         public static new BaseIdResponse Failure(IEnumerable<string> errors) => new(errors);
 
         /// <summary>
-        /// Creates a failed response containing field-specific validation errors typed as <see cref="BaseIdResponse"/>.
+        /// Creates a failed response with property-specific validation errors.
         /// </summary>
-        /// <param name="validationErrors">A dictionary containing field names and their corresponding error messages.</param>
-        /// <returns>A failed <see cref="BaseIdResponse"/> containing the validation errors.</returns>
         public static new BaseIdResponse ValidationError(Dictionary<string, string[]> validationErrors) => new(validationErrors);
+
+        /// <summary>
+        /// Creates a failed response with a single validation error for a specific property.
+        /// </summary>
+        public static new BaseIdResponse ValidationError(string key, string errorMessage)
+            => new(new Dictionary<string, string[]> { { key, [errorMessage] } });
+
+        /// <summary>
+        /// Creates a failed response with a single validation error containing code and message.
+        /// </summary>
+        /// <param name="key">Property name.</param>
+        /// <param name="code">Machine-readable error code.</param>
+        /// <param name="message">Human-readable error description.</param>
+        public static new BaseIdResponse ValidationError(string key, string code, string message)
+            => new(new Dictionary<string, string[]> { { key, [$"[{code}] {message}"] } });
     }
 
     /// <summary>
-    /// Represents a generic wrapper for API responses that deliver a data payload.
-    /// Excludes the 'Id' property from the schema, ensuring a clean object representation.
+    /// Generic API response with data payload.
+    /// Used for queries and operations that return domain objects.
     /// </summary>
-    /// <typeparam name="T">The type of the data transfer object payload.</typeparam>
+    /// <typeparam name="T">Type of the data payload.</typeparam>
     public class BaseResponse<T> : BaseResponse
     {
         /// <summary>
-        /// Gets the primary data payload object of the operation (e.g., DeviceDto, IEnumerable of UserDto).
-        /// This property is omitted from the JSON payload if it is null.
+        /// Data payload. Omitted from JSON if null.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public T? Data { get; init; }
 
-        /// <summary>
-        /// Initializes a new successful instance of the <see cref="BaseResponse{T}"/> class with a data payload.
-        /// </summary>
-        /// <param name="data">The retrieved or processed data payload object.</param>
-        private BaseResponse(T data) : base(true, null, null)
-        {
-            Data = data;
-        }
+        private BaseResponse(T data) : base(true, null, null) => Data = data;
+        private BaseResponse(IEnumerable<string>? errors) : base(false, errors, null) => Data = default;
+        private BaseResponse(Dictionary<string, string[]> validationErrors) : base(false, null, validationErrors) => Data = default;
 
         /// <summary>
-        /// Initializes a new failed instance of the <see cref="BaseResponse{T}"/> class with general error messages.
+        /// Creates a successful response with data payload.
         /// </summary>
-        /// <param name="errors">The collection of error messages generated during execution.</param>
-        private BaseResponse(IEnumerable<string>? errors) : base(false, errors, null)
-        {
-            Data = default;
-        }
-
-        /// <summary>
-        /// Initializes a new failed instance of the <see cref="BaseResponse{T}"/> class with structured validation errors.
-        /// </summary>
-        /// <param name="validationErrors">Structured dictionary containing precise property-validation error mappings.</param>
-        private BaseResponse(Dictionary<string, string[]> validationErrors) : base(false, null, validationErrors)
-        {
-            Data = default;
-        }
-
-        /// <summary>
-        /// Creates a successful response containing a data transfer object or a collection.
-        /// </summary>
-        /// <param name="data">The retrieved data payload object.</param>
-        /// <returns>A successful <see cref="BaseResponse{T}"/> wrapping the requested payload data.</returns>
         public static BaseResponse<T> Success(T data) => new(data);
 
         /// <summary>
-        /// Creates a failed response containing a single general error message typed as <see cref="BaseResponse{T}"/>.
+        /// Creates a failed response with a single general error.
         /// </summary>
-        /// <param name="singleError">The textual description of the application error.</param>
-        /// <returns>A failed <see cref="BaseResponse{T}"/> containing the single error message.</returns>
         public static new BaseResponse<T> Failure(string singleError) => new([singleError]);
 
         /// <summary>
-        /// Creates a failed response containing a collection of structured general errors typed as <see cref="BaseResponse{T}"/>.
+        /// Creates a failed response with multiple general errors.
         /// </summary>
-        /// <param name="errors">A collection of textual error descriptions.</param>
-        /// <returns>A failed <see cref="BaseResponse{T}"/> containing the errors collection.</returns>
         public static new BaseResponse<T> Failure(IEnumerable<string> errors) => new(errors);
 
         /// <summary>
-        /// Creates a failed response containing precise key-value validation errors typed as <see cref="BaseResponse{T}"/>.
-        /// Highly critical for mapping validation messages to specific UI fields on frontends like Kotlin apps.
+        /// Creates a failed response with property-specific validation errors.
         /// </summary>
-        /// <param name="validationErrors">A dictionary mapping domain property names to their validation failure reasons.</param>
-        /// <returns>A failed <see cref="BaseResponse{T}"/> containing the property-specific validation errors dictionary.</returns>
         public static new BaseResponse<T> ValidationError(Dictionary<string, string[]> validationErrors) => new(validationErrors);
+
+        /// <summary>
+        /// Creates a failed response with a single validation error for a specific property.
+        /// </summary>
+        public static new BaseResponse<T> ValidationError(string key, string errorMessage)
+            => new(new Dictionary<string, string[]> { { key, [errorMessage] } });
+
+        /// <summary>
+        /// Creates a failed response with a single validation error containing code and message.
+        /// </summary>
+        /// <param name="key">Property name.</param>
+        /// <param name="code">Machine-readable error code.</param>
+        /// <param name="message">Human-readable error description.</param>
+        public static new BaseResponse<T> ValidationError(string key, string code, string message)
+            => new(new Dictionary<string, string[]> { { key, [$"[{code}] {message}"] } });
     }
 }

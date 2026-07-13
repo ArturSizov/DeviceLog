@@ -3,17 +3,11 @@ using DeviceLog.Application.Mapping;
 using DeviceLog.Domain.Models;
 using DeviceLog.Infrastructure.Identity.Supply;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace DeviceLog.Infrastructure.Repositories
 {
     public class DevicesRepository : IDevicesRepository
     {
-        /// <summary>
-        /// Logger 
-        /// </summary>
-        private readonly ILogger _logger;
-
         /// <summary>
         /// Db context
         /// </summary>
@@ -24,17 +18,14 @@ namespace DeviceLog.Infrastructure.Repositories
         /// </summary>
         /// <param name="logger"></param>
         /// <param name="dbContext"></param>
-        public DevicesRepository(ILogger<DevicesRepository> logger, DeviceLogDbContext dbContext)
+        public DevicesRepository(DeviceLogDbContext dbContext)
         {
-            _logger = logger;
             _dbContext = dbContext;
         }
 
         /// <inheritdoc/>
         public async Task<DeviceModel?> GetByIdAsync(Guid id, CancellationToken ct = default)
         {
-            _logger.LogInformation("Fetching device entity from database by ID: {Id}", id);
-
             var entity = await _dbContext.DevicesEntity
                 .AsNoTracking()
                 .FirstOrDefaultAsync(d => d.Id == id, ct);
@@ -45,8 +36,6 @@ namespace DeviceLog.Infrastructure.Repositories
         /// <inheritdoc/>
         public async Task<DeviceModel?> GetDeviceByIpAsync(string ip, CancellationToken ct = default)
         {
-            _logger.LogInformation("Querying database for device asset matching IP address: {Ip}", ip);
-
             var entity = await _dbContext.DevicesEntity
                 .AsNoTracking()
                 .FirstOrDefaultAsync(d => d.Ip == ip, ct);
@@ -57,8 +46,6 @@ namespace DeviceLog.Infrastructure.Repositories
         /// <inheritdoc/>
         public async Task<IEnumerable<DeviceModel>> GetByUserIdAsync(Guid userId, CancellationToken ct = default)
         {
-            _logger.LogInformation("Extracting device collection for authorized User ID: {UserId}", userId);
-
             var entities = await _dbContext.DevicesEntity
                 .AsNoTracking()
                 .Where(d => d.UserId == userId)
@@ -68,10 +55,26 @@ namespace DeviceLog.Infrastructure.Repositories
         }
 
         /// <inheritdoc/>
+        public async Task<IEnumerable<DeviceModel>> GetByAppUserIdAsync(Guid appUserId, CancellationToken ct = default)
+        {
+            var user = await _dbContext.UsersEntity
+               .AsNoTracking()
+               .FirstOrDefaultAsync(u => u.AppUserId == appUserId, ct);
+
+            if (user == null)
+                return [];
+
+            var entities = await _dbContext.DevicesEntity
+                .AsNoTracking()
+                .Where(d => d.UserId == user.Id)
+                .ToListAsync(ct);
+
+            return entities.Select(e => e.ToModel());
+        }
+
+        /// <inheritdoc/>
         public async Task<Guid> CreateAsync(string name, string ip, Guid userId, bool isMonitoringEnabled = true, CancellationToken ct = default)
         {
-            _logger.LogInformation("Creating a new device database entity for User: {UserId}", userId);
-
             var entity = new DeviceEntity
             {
                 Id = Guid.NewGuid(),
@@ -89,7 +92,6 @@ namespace DeviceLog.Infrastructure.Repositories
         /// <inheritdoc/>
         public async Task DeleteAsync(Guid id, CancellationToken ct = default)
         {
-            _logger.LogInformation("Executing remote database atomic removal sequence for tracking ID: {Id}", id);
 
             await _dbContext.DevicesEntity
                 .Where(d => d.Id == id)
@@ -99,7 +101,6 @@ namespace DeviceLog.Infrastructure.Repositories
         /// <inheritdoc/>
         public async Task<bool> UpdateFieldsAsync(Guid id, string name, string ip, Guid userId, string? location, bool isMonitoringEnabled, CancellationToken ct = default)
         {
-            _logger.LogInformation("Executing remote database atomic update sequence for device properties: {Id}", id);
 
             var rowsAffected = await _dbContext.DevicesEntity
                 .Where(d => d.Id == id)
@@ -116,15 +117,12 @@ namespace DeviceLog.Infrastructure.Repositories
         /// <inheritdoc/>
         public async Task<bool> UpdateStatusAsync(Guid id, bool isOnline, CancellationToken ct = default)
         {
-            _logger.LogInformation("Executing remote database atomic update for device connectivity status: {Id} -> IsOnline: {Status}", id, isOnline);
 
             var rowsAffected = await _dbContext.DevicesEntity
                 .Where(d => d.Id == id)
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(b => b.IsOnline, isOnline),
                     ct);
-
-            _logger.LogInformation("Database connectivity status update sequence finished for device: {Id}. Success: {IsSuccess}", id, rowsAffected > 0);
 
             return rowsAffected > 0;
         }

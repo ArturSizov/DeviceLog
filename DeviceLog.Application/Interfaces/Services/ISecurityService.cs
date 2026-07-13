@@ -29,7 +29,7 @@
         /// </summary>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <returns>The user's GUID if authenticated; otherwise, <see langword="null"/>.</returns>
-        Task<Guid?> GetCurrentUserIdAsync(CancellationToken cancellationToken = default);
+        Task<Guid> GetCurrentUserIdAsync(CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Synchronously retrieves the email address of the currently authenticated user from the execution context (claims).

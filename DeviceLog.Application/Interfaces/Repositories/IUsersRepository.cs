@@ -91,6 +91,27 @@ namespace DeviceLog.Application.Interfaces.Repositories
         /// A task that represents the asynchronous operation. 
         /// The task result contains <see langword="true"/> if the user exists; otherwise, <see langword="false"/>.
         /// </returns>
-        Task<bool> ExistsAsync(Guid userId, CancellationToken ct = default);
+        Task<bool> ExistsUserAsync(Guid userId, CancellationToken ct = default);
+
+        /// <summary>
+        /// Asynchronously checks whether a app user entity exists in the persistent store matching the specified identifier.
+        /// </summary>
+        /// <param name="appUserId">The unique identifier of the app user to locate.</param>
+        /// <param name="ct">A token to monitor for execution cancellation requests.</param>
+        /// <returns>
+        /// A task that represents the asynchronous operation. 
+        /// The task result contains <see langword="true"/> if the user exists; otherwise, <see langword="false"/>.
+        /// </returns>
+        Task<bool> ExistsAppUserAsync(Guid appUserId, CancellationToken ct = default);
+
+        /// <summary>
+        /// Updates the current authenticated user's own profile name.
+        /// Does not allow changing AppUserId or IsDeleted flag.
+        /// </summary>
+        /// <param name="id">User unique identifier.</param>
+        /// <param name="name">New profile name.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>True if the user was found and updated; otherwise, false.</returns>
+        Task<bool> UpdateOwnProfileAsync(Guid id, string name, CancellationToken ct = default);
     }
 }

@@ -46,18 +46,20 @@ namespace DeviceLog.Infrastructure.Services
         }
 
         /// <inheritdoc/>
-        public async Task<Guid?> GetCurrentUserIdAsync(CancellationToken cancellationToken = default)
+        public async Task<Guid> GetCurrentUserIdAsync(CancellationToken cancellationToken = default)
         {
+            var nameIdentifierClaim = _httpContextAccessor.HttpContext?.User
+                ?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            var currentUser = _httpContextAccessor.HttpContext?.User;
-            var nameIdentifierClaim = currentUser?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(nameIdentifierClaim, out var appUserId))
+                throw new UnauthorizedAccessException("User is not authenticated");
 
-            if (!Guid.TryParse(nameIdentifierClaim, out var authenticatedUserId))
-                return null;
+            var userProfile = await _unitOfWork.UsersRepository
+                .GetByAppUserIdAsync(appUserId, cancellationToken);
 
-            var userProfile = await _unitOfWork.UsersRepository.GetByAppUserIdAsync(authenticatedUserId, cancellationToken);
-
-            return userProfile?.Id;
+            return userProfile is null
+                ? throw new InvalidOperationException($"User profile not found for identity {appUserId}")
+                : userProfile.Id;
         }
 
         /// <inheritdoc/>

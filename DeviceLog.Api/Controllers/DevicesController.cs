@@ -4,7 +4,7 @@ using DeviceLog.Contracts.DTO.Device;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ProSpace.Api.Controllers
+namespace DeviceLog.Api.Controllers
 {
     /// <summary>
     /// Manages network device infrastructure lifecycle operations and provisioning tasks.
