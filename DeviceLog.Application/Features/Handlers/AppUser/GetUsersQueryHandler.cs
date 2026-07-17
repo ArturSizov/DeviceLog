@@ -3,6 +3,8 @@ using DeviceLog.Application.Features.Queries.AppUser;
 using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Contracts.Contracts.Response;
 using DeviceLog.Contracts.Contracts.Response.AppUser;
+using DeviceLog.Contracts.Contracts.Response.Device;
+using DeviceLog.Domain.Models;
 using MediatR;
 
 namespace DeviceLog.Application.Features.Handlers.AppUser
@@ -10,17 +12,17 @@ namespace DeviceLog.Application.Features.Handlers.AppUser
 
     /// Handles retrieval of all registered users for the admin panel.
     /// </summary>
-    public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, BaseResponse<IEnumerable<UserProfileResponse>>>
+    public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, BaseResponse<IEnumerable<UserProfileResponse>>>
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IIdentityService _identityService;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="GetAllUsersQueryHandler"/> class.
+        /// Initializes a new instance of the <see cref="GetUsersQueryHandler"/> class.
         /// </summary>
         /// <param name="unitOfWork">Unit of work for domain data access.</param>
         /// <param name="identityService">Identity service for email retrieval.</param>
-        public GetAllUsersQueryHandler(IUnitOfWork unitOfWork, IIdentityService identityService)
+        public GetUsersQueryHandler(IUnitOfWork unitOfWork, IIdentityService identityService)
         {
             _unitOfWork = unitOfWork;
             _identityService = identityService;
@@ -32,7 +34,7 @@ namespace DeviceLog.Application.Features.Handlers.AppUser
         /// <param name="request">Empty query.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>Collection of user profiles.</returns>
-        public async Task<BaseResponse<IEnumerable<UserProfileResponse>>> Handle(GetAllUsersQuery request, CancellationToken ct)
+        public async Task<BaseResponse<IEnumerable<UserProfileResponse>>> Handle(GetUsersQuery request, CancellationToken ct)
         {
             var users = await _unitOfWork.UsersRepository.ReadAllAsync(ct);
             var result = new List<UserProfileResponse>();

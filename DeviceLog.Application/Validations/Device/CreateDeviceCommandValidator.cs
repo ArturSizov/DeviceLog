@@ -11,9 +11,7 @@ namespace DeviceLog.Application.Validations.Device
     /// </summary>
     public class CreateDeviceCommandValidator : AbstractValidator<CreateDeviceCommand>
     {
-        public CreateDeviceCommandValidator(
-            IValidator<string> ipValidator,
-            IUnitOfWork unitOfWork)
+        public CreateDeviceCommandValidator(IValidator<string> ipValidator, IUnitOfWork unitOfWork)
         {
             RuleFor(x => x.Name)
                 .NotEmpty()

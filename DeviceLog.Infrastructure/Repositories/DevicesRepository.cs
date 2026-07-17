@@ -34,6 +34,27 @@ namespace DeviceLog.Infrastructure.Repositories
         }
 
         /// <inheritdoc/>
+        public async Task<IEnumerable<DeviceModel>> GetAllAsync(CancellationToken ct = default)
+        {
+            var entities = await _dbContext.DevicesEntity
+                .AsNoTracking()
+                .ToListAsync(ct);
+
+            return entities.Select(entity => entity.ToModel());
+        }
+
+        /// <inheritdoc/>
+        public async Task<IEnumerable<DeviceModel>> GetAllWithUsersAsync(CancellationToken ct = default)
+        {
+            var entities = await _dbContext.DevicesEntity
+                .AsNoTracking()
+                .Include(d => d.User)
+                .ToListAsync(ct);
+
+            return entities.Select(entity => entity.ToModel());
+        }
+
+        /// <inheritdoc/>
         public async Task<DeviceModel?> GetDeviceByIpAsync(string ip, CancellationToken ct = default)
         {
             var entity = await _dbContext.DevicesEntity
@@ -73,7 +94,7 @@ namespace DeviceLog.Infrastructure.Repositories
         }
 
         /// <inheritdoc/>
-        public async Task<Guid> CreateAsync(string name, string ip, Guid userId, bool isMonitoringEnabled = true, CancellationToken ct = default)
+        public async Task<Guid> CreateAsync(string name, string ip, Guid? userId, string? location, bool isMonitoringEnabled = true, CancellationToken ct = default)
         {
             var entity = new DeviceEntity
             {
@@ -81,6 +102,7 @@ namespace DeviceLog.Infrastructure.Repositories
                 Name = name,
                 Ip = ip,
                 UserId = userId,
+                Location = location,
                 IsMonitoringEnabled = isMonitoringEnabled,
             };
 
@@ -99,7 +121,7 @@ namespace DeviceLog.Infrastructure.Repositories
         }
 
         /// <inheritdoc/>
-        public async Task<bool> UpdateFieldsAsync(Guid id, string name, string ip, Guid userId, string? location, bool isMonitoringEnabled, CancellationToken ct = default)
+        public async Task<bool> UpdateFieldsAsync(Guid id, string name, string ip, Guid? userId, string? location, bool isMonitoringEnabled, CancellationToken ct = default)
         {
 
             var rowsAffected = await _dbContext.DevicesEntity

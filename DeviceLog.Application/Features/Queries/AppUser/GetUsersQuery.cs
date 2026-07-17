@@ -7,5 +7,5 @@ namespace DeviceLog.Application.Features.Queries.AppUser
     /// <summary>
     /// Query to retrieve all registered users. Admin only.
     /// </summary>
-    public record GetAllUsersQuery : IRequest<BaseResponse<IEnumerable<UserProfileResponse>>>;
+    public record GetUsersQuery : IRequest<BaseResponse<IEnumerable<UserProfileResponse>>>;
 }

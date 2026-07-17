@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Contracts\Request\Device\" />
+    <Folder Include="DTO\Device\" />
   </ItemGroup>
 
 </Project>

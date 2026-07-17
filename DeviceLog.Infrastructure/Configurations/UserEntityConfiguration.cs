@@ -1,8 +1,12 @@
 ﻿using DeviceLog.Infrastructure.Identity.Supply;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 namespace DeviceLog.Infrastructure.Configurations
 {
+    /// <summary>
+    /// Configures the <see cref="UserEntity"/> table schema, constraints, and relationships.
+    /// </summary>
     public class UserEntityConfiguration : IEntityTypeConfiguration<UserEntity>
     {
         public void Configure(EntityTypeBuilder<UserEntity> builder)

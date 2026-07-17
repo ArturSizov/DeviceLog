@@ -1,12 +1,11 @@
-﻿using DeviceLog.Infrastructure.Identity.Supply;
-using DeviceLog.Infrastructure.Identity.Users;
+﻿using DeviceLog.Infrastructure.Identity.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace DeviceLog.Infrastructure.Configurations
 {
     /// <summary>
-    /// User configuration
+    /// Configures the <see cref="AppUser"/> table schema, constraints, and relationships.
     /// </summary>
     public class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
     {

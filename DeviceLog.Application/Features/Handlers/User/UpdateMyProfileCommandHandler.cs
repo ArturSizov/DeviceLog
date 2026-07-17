@@ -41,6 +41,7 @@ namespace DeviceLog.Application.Features.Handlers.User
                 return BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
 
             await _unitOfWork.CompleteAsync(ct);
+
             return BaseIdResponse.Success(request.Id);
         }
     }

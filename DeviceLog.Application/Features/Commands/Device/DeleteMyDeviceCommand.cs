@@ -4,8 +4,8 @@ using MediatR;
 namespace DeviceLog.Application.Features.Commands.Device
 {
     /// <summary>
-    /// Command contract for upadting an existing network device status by its identifier.
+    /// Command contract for deleting an existing my network device by its identifier.
     /// Returns a standard <see cref="BaseIdResponse"/> containing the deleted record tracker.
     /// </summary>
-    public record UpdateDeviceStatusCommand(Guid Id, bool IsOnline) : IRequest<BaseIdResponse>;
+    public record DeleteMyDeviceCommand(Guid DeviceId, Guid UserId) : IRequest<BaseIdResponse>;
 }

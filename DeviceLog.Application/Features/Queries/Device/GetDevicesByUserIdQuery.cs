@@ -1,5 +1,5 @@
 ﻿using DeviceLog.Contracts.Contracts.Response;
-using DeviceLog.Contracts.DTO.Device;
+using DeviceLog.Contracts.Contracts.Response.Device;
 using MediatR;
 
 namespace DeviceLog.Application.Features.Queries.Device
@@ -9,5 +9,5 @@ namespace DeviceLog.Application.Features.Queries.Device
     /// Follows the CQRS read-only pipeline and returns a standardized, typed <see cref="BaseResponse{T}"/>.
     /// </summary>
     /// <param name="UserId">The unique identifier (GUID) of the owner whose devices are being requested.</param>
-    public record GetDevicesByUserIdQuery(Guid UserId) : IRequest<BaseResponse<IEnumerable<DeviceDto>>>;
+    public record GetDevicesByUserIdQuery(Guid UserId) : IRequest<BaseResponse<IEnumerable<DeviceResponse>>>;
 }

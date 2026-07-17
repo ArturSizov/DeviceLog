@@ -1,9 +1,13 @@
-﻿using DeviceLog.Application.Features.Commands.AppUser;
+﻿using DeviceLog.Application.Common.Interfaces;
+using DeviceLog.Application.Features.Commands.AppUser;
 using DeviceLog.Application.Features.Commands.User;
 using DeviceLog.Contracts.Contracts.Request.User;
 using DeviceLog.Contracts.Contracts.Response;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using LoginRequest = DeviceLog.Contracts.Contracts.Request.User.LoginRequest;
+using ResetPasswordRequest = DeviceLog.Contracts.Contracts.Request.User.ResetPasswordRequest;
 
 namespace DeviceLog.Api.Controllers
 {
@@ -14,25 +18,18 @@ namespace DeviceLog.Api.Controllers
     [Route("api/auth")]
     public class AuthController : BaseApiController
     {
-        /// <summary>
-        /// Logger
-        /// </summary>
-        private readonly ILogger<AuthController> _logger;
-
-        /// <summary>
-        /// MediatR
-        /// </summary>
         private readonly IMediator _mediator;
+        private readonly IIdentityService _identityService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="AuthController"/> class.
         /// </summary>
-        /// <param name="logger">Structured logger for authentication event tracing.</param>
+        /// <param name="identityService">Structured logger for authentication event tracing.</param>
         /// <param name="mediator">CQRS mediator for command and query dispatch.</param>
-        public AuthController(ILogger<AuthController> logger, IMediator mediator)
+        public AuthController(IMediator mediator, IIdentityService identityService)
         {
-            _logger = logger;
             _mediator = mediator;
+            _identityService = identityService;
         }
 
         /// <summary>
@@ -53,9 +50,6 @@ namespace DeviceLog.Api.Controllers
         {
             var command = new LoginUserCommand(request.Email, request.Password);
             var result = await _mediator.Send(command);
-
-            if (result.IsSuccess)
-                _logger.LogInformation("User {Email} logged in successfully", request.Email);
 
             return ProcessResponse(result);
         }
@@ -80,11 +74,24 @@ namespace DeviceLog.Api.Controllers
         {
             var command = new RegisterAppUserCommand(request.Email, request.Password, request.Name);
             var result = await _mediator.Send(command);
+            return ProcessResponse(result);
+        }
 
-            if (result.IsSuccess)
-                _logger.LogInformation("User {Email} registered successfully with ID {UserId}",
-                    request.Email, result.Id);
-
+        /// <summary>
+        /// Resets user password using a valid reset token and email. No authentication required.
+        /// </summary>
+        /// <param name="request">Email, reset token, and new password.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>User ID on success.</returns>
+        /// <response code="200">Password reset successfully.</response>
+        /// <response code="400">Invalid email, expired token, or weak password.</response>
+        [HttpPost("reset-password")]
+        [AllowAnonymous]
+        [ProducesResponseType(typeof(BaseIdResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken ct)
+        {
+            var result = await _identityService.ResetPasswordByEmailAsync(request.Email, request.Token, request.NewPassword);
             return ProcessResponse(result);
         }
     }

@@ -2,7 +2,8 @@
 using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Application.Mappers;
 using DeviceLog.Contracts.Contracts.Response;
-using DeviceLog.Contracts.DTO.Device;
+using DeviceLog.Contracts.Contracts.Response.Device;
+using DeviceLog.Contracts.Errors;
 using MediatR;
 
 namespace DeviceLog.Application.Features.Handlers.Device
@@ -11,15 +12,15 @@ namespace DeviceLog.Application.Features.Handlers.Device
     /// Query handler responsible for processing the business workflow to retrieve a single network device by id.
     /// Implements the MediatR <see cref="IRequestHandler{TRequest, TResponse}"/> contract for clean CQRS read separation.
     /// </summary>
-    public class GetDeviceByIdHandler : IRequestHandler<GetDeviceByIdQuery, BaseResponse<DeviceDto>>
+    public class GetDeviceByIdQueryHandler : IRequestHandler<GetDeviceByIdQuery, BaseResponse<DeviceResponse>>
     {
         private readonly IUnitOfWork _unitOfWork;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="GetDeviceByIdHandler"/> class.
+        /// Initializes a new instance of the <see cref="GetDeviceByIdQueryHandler"/> class.
         /// </summary>
         /// <param name="unitOfWork">The centralized operational abstraction managing database repositories access.</param>
-        public GetDeviceByIdHandler(IUnitOfWork unitOfWork)
+        public GetDeviceByIdQueryHandler(IUnitOfWork unitOfWork)
         {
             _unitOfWork = unitOfWork;
         }
@@ -30,17 +31,17 @@ namespace DeviceLog.Application.Features.Handlers.Device
         /// </summary>
         /// <param name="request">The incoming query contract carrying the target network IP address string.</param>
         /// <param name="ct">A token to monitor for execution cancellation requests.</param>
-        /// <returns>A standardized <see cref="BaseResponse{T}"/> wrapping the mapped <see cref="DeviceDto"/> record if found.</returns>
-        public async Task<BaseResponse<DeviceDto>> Handle(GetDeviceByIdQuery request, CancellationToken ct)
+        /// <returns>A standardized <see cref="BaseResponse{T}"/> wrapping the mapped <see cref="DeviceResponse"/> record if found.</returns>
+        public async Task<BaseResponse<DeviceResponse>> Handle(GetDeviceByIdQuery request, CancellationToken ct)
         {
             var device = await _unitOfWork.DevicesRepository.GetByIdAsync(request.Id, ct);
 
             if (device == null)
-                return BaseResponse<DeviceDto>.Failure($"Device with Id: {request.Id} not found");
+                return BaseResponse<DeviceResponse>.ValidationError("Device", ErrorCodes.DeviceNotFound, "Device not found");
+            
+            var deviceDto = device.ToResponse();
 
-            var deviceDto = device.ToDto();
-
-            return BaseResponse<DeviceDto>.Success(deviceDto);
+            return BaseResponse<DeviceResponse>.Success(deviceDto);
         }
 
     }

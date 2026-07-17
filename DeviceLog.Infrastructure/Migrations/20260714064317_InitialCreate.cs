@@ -158,19 +158,19 @@ namespace DeviceLog.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "UsersEntity",
+                name: "Users",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    Name = table.Column<string>(type: "text", nullable: false),
+                    Name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     AppUserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    IsDeleted = table.Column<bool>(type: "boolean", nullable: false)
+                    IsDeleted = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_UsersEntity", x => x.Id);
+                    table.PrimaryKey("PK_Users", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_UsersEntity_AspNetUsers_AppUserId",
+                        name: "FK_Users_AspNetUsers_AppUserId",
                         column: x => x.AppUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
@@ -178,25 +178,26 @@ namespace DeviceLog.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "DevicesEntity",
+                name: "Devices",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    Name = table.Column<string>(type: "text", nullable: false),
-                    Ip = table.Column<string>(type: "text", nullable: false),
-                    Location = table.Column<string>(type: "text", nullable: true),
-                    IsOnline = table.Column<bool>(type: "boolean", nullable: false),
-                    IsMonitoringEnabled = table.Column<bool>(type: "boolean", nullable: false),
+                    Name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    Ip = table.Column<string>(type: "character varying(45)", maxLength: 45, nullable: false),
+                    Location = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    IsOnline = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                    IsMonitoringEnabled = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
                     UserId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_DevicesEntity", x => x.Id);
+                    table.PrimaryKey("PK_Devices", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_DevicesEntity_UsersEntity_UserId",
+                        name: "FK_Devices_Users_UserId",
                         column: x => x.UserId,
-                        principalTable: "UsersEntity",
-                        principalColumn: "Id");
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(
@@ -237,21 +238,26 @@ namespace DeviceLog.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_DevicesEntity_UserId",
-                table: "DevicesEntity",
+                name: "IX_Devices_Ip",
+                table: "Devices",
+                column: "Ip",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Devices_UserId",
+                table: "Devices",
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_UsersEntity_AppUserId",
-                table: "UsersEntity",
+                name: "IX_Users_AppUserId",
+                table: "Users",
                 column: "AppUserId",
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_UsersEntity_Name",
-                table: "UsersEntity",
-                column: "Name",
-                unique: true);
+                name: "IX_Users_IsDeleted",
+                table: "Users",
+                column: "IsDeleted");
         }
 
         /// <inheritdoc />
@@ -273,13 +279,13 @@ namespace DeviceLog.Infrastructure.Migrations
                 name: "AspNetUserTokens");
 
             migrationBuilder.DropTable(
-                name: "DevicesEntity");
+                name: "Devices");
 
             migrationBuilder.DropTable(
                 name: "AspNetRoles");
 
             migrationBuilder.DropTable(
-                name: "UsersEntity");
+                name: "Users");
 
             migrationBuilder.DropTable(
                 name: "AspNetUsers");

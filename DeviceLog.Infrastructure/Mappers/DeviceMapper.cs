@@ -22,7 +22,8 @@ namespace DeviceLog.Application.Mapping
             UserId = model.UserId,
             Ip = model.Ip,
             IsOnline = model.IsOnline,
-            IsMonitoringEnabled = model.IsMonitoringEnabled
+            IsMonitoringEnabled = model.IsMonitoringEnabled,
+            Location = model.Location
         };
 
         /// <summary>
@@ -38,7 +39,9 @@ namespace DeviceLog.Application.Mapping
             UserId = entity.UserId,
             Location = entity.Location,
             IsOnline = entity.IsOnline,
-            IsMonitoringEnabled = entity.IsMonitoringEnabled
+            IsMonitoringEnabled = entity.IsMonitoringEnabled,
+            Name = entity.Name,
+            OwnerName = entity.User?.Name ?? "Unknown"
         };
     }
 }

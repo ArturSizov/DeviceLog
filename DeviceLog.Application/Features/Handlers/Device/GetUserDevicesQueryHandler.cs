@@ -1,11 +1,11 @@
-﻿using DeviceLog.Application.Features.Queries.AppUser;
+﻿using DeviceLog.Application.Features.Queries.Device;
 using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Contracts.Contracts.Response;
 using DeviceLog.Contracts.Contracts.Response.Device;
 using DeviceLog.Contracts.Errors;
 using MediatR;
 
-namespace DeviceLog.Application.Features.Handlers.AppUser
+namespace DeviceLog.Application.Features.Handlers.Device
 { 
     /// <summary>
     /// Handles retrieval of devices belonging to a specific user for the admin panel.
@@ -43,9 +43,7 @@ namespace DeviceLog.Application.Features.Handlers.AppUser
                 Ip = d.Ip,
                 Location = d.Location,
                 IsOnline = d.IsOnline,
-                IsMonitoringEnabled = d.IsMonitoringEnabled,
-                UserId = user.Id,
-                UserName = user.Name
+                IsMonitoringEnabled = d.IsMonitoringEnabled
             });
 
             return BaseResponse<IEnumerable<DeviceResponse>>.Success(result);

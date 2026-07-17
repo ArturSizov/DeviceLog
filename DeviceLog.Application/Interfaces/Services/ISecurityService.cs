@@ -22,14 +22,22 @@
         /// Synchronously checks if the currently authenticated user possesses Administrator privileges.
         /// </summary>
         /// <returns><see langword="true"/> if the current user is an admin; otherwise, <see langword="false"/>.</returns>
-        bool IsAdmin();
+        Task<bool> IsAdminAsync(CancellationToken ct = default);
 
         /// <summary>
         /// Retrieves the unique identifier (GUID) of the currently authenticated user from the execution context.
         /// </summary>
-        /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+        /// <param name="ct">A token to monitor for cancellation requests.</param>
         /// <returns>The user's GUID if authenticated; otherwise, <see langword="null"/>.</returns>
-        Task<Guid> GetCurrentUserIdAsync(CancellationToken cancellationToken = default);
+        Task<Guid> GetCurrentUserIdAsync(CancellationToken ct = default);
+
+        /// <summary>
+        /// Extracts the identity AppUserId from the current JWT token without a database round-trip.
+        /// Used for operations that work directly with Identity (password change, role checks).
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>The identity user GUID from the JWT token.</returns>
+        Task<Guid> GetCurrentAppUserIdAsync(CancellationToken ct = default);
 
         /// <summary>
         /// Synchronously retrieves the email address of the currently authenticated user from the execution context (claims).

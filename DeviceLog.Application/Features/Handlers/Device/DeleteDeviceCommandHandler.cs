@@ -1,6 +1,7 @@
 ﻿using DeviceLog.Application.Features.Commands.Device;
 using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Contracts.Contracts.Response;
+using DeviceLog.Contracts.Errors;
 using MediatR;
 
 namespace DeviceLog.Application.Features.Handlers.Device
@@ -9,14 +10,14 @@ namespace DeviceLog.Application.Features.Handlers.Device
     /// Command handler responsible for executing the business workflow to safely delete a network device.
     /// Implements the MediatR <see cref="IRequestHandler{TRequest, TResponse}"/> contract.
     /// </summary>
-    public class DeleteDeviceHandler : IRequestHandler<DeleteDeviceCommand, BaseIdResponse>
+    public class DeleteDeviceCommandHandler : IRequestHandler<DeleteDeviceCommand, BaseIdResponse>
     {
         private readonly IUnitOfWork _unitOfWork;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="DeleteDeviceHandler"/> class.
+        /// Initializes a new instance of the <see cref="DeleteDeviceCommandHandler"/> class.
         /// </summary>
-        public DeleteDeviceHandler(IUnitOfWork unitOfWork)
+        public DeleteDeviceCommandHandler(IUnitOfWork unitOfWork)
         {
             _unitOfWork = unitOfWork;
         }
@@ -27,9 +28,14 @@ namespace DeviceLog.Application.Features.Handlers.Device
         /// </summary>
         public async Task<BaseIdResponse> Handle(DeleteDeviceCommand request, CancellationToken ct)
         {
-            await _unitOfWork.DevicesRepository.DeleteAsync(request.Id, ct);
+            var device = await _unitOfWork.DevicesRepository.GetByIdAsync(request.DeviceId, ct);
 
-            return BaseIdResponse.Success(request.Id);
+            if (device == null)
+                return BaseIdResponse.ValidationError("Device", ErrorCodes.DeviceNotFound, "Device not found");
+
+            await _unitOfWork.DevicesRepository.DeleteAsync(request.DeviceId, ct);
+
+            return BaseIdResponse.Success(request.DeviceId);
         }
     }
 }

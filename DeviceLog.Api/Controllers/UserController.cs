@@ -1,12 +1,10 @@
 ﻿using DeviceLog.Application.Features.Commands.AppUser;
 using DeviceLog.Application.Features.Commands.User;
-using DeviceLog.Application.Features.Queries.AppUser;
 using DeviceLog.Application.Features.Queries.User;
 using DeviceLog.Application.Interfaces.Services;
 using DeviceLog.Contracts.Contracts.Request.User;
 using DeviceLog.Contracts.Contracts.Response;
 using DeviceLog.Contracts.Contracts.Response.AppUser;
-using DeviceLog.Contracts.Contracts.Response.Device;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,6 +14,7 @@ namespace DeviceLog.Api.Controllers
     /// Current authenticated user profile management.
     /// Allows users to view their profile, change password, and delete their own account.
     /// </summary>
+    [Route("api/users")]
     public class UserController : BaseApiController
     {
         private readonly IMediator _mediator;
@@ -66,10 +65,10 @@ namespace DeviceLog.Api.Controllers
         [ProducesResponseType(typeof(BaseIdResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request, CancellationToken ct)
+        public async Task<IActionResult> ChangeMyPassword([FromBody] ChangePasswordRequest request, CancellationToken ct)
         {
-            var userId = await _securityService.GetCurrentUserIdAsync(ct);
-            var command = new ChangePasswordCommand(userId, request.CurrentPassword, request.NewPassword);
+            var appUserId = await _securityService.GetCurrentAppUserIdAsync(ct);
+            var command = new ChangePasswordCommand(appUserId, request.CurrentPassword, request.NewPassword);
             var result = await _mediator.Send(command, ct);
             return ProcessResponse(result);
         }
@@ -113,23 +112,6 @@ namespace DeviceLog.Api.Controllers
             var command = new UpdateMyProfileCommand(userId, request.Name);
             var result = await _mediator.Send(command, ct);
             return ProcessResponse(result);
-        }
-
-        /// <summary>
-        /// Retrieves all devices belonging to the current authenticated user.
-        /// </summary>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>Collection of user's devices.</returns>
-        /// <response code="200">Devices retrieved successfully.</response>
-        /// <response code="404">User not found.</response>
-        [HttpGet("devices")]
-        [ProducesResponseType(typeof(BaseResponse<IList<DeviceResponse>>), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetAllDevices(CancellationToken ct)
-        {
-            var userId = await _securityService.GetCurrentUserIdAsync(ct);
-            var devices = await _mediator.Send(new GetUserDevicesQuery(userId), ct);
-            return ProcessResponse(devices);
         }
     }
 }

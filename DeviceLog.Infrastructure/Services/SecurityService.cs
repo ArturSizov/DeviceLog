@@ -46,7 +46,7 @@ namespace DeviceLog.Infrastructure.Services
         }
 
         /// <inheritdoc/>
-        public async Task<Guid> GetCurrentUserIdAsync(CancellationToken cancellationToken = default)
+        public async Task<Guid> GetCurrentUserIdAsync(CancellationToken ct = default)
         {
             var nameIdentifierClaim = _httpContextAccessor.HttpContext?.User
                 ?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -55,7 +55,7 @@ namespace DeviceLog.Infrastructure.Services
                 throw new UnauthorizedAccessException("User is not authenticated");
 
             var userProfile = await _unitOfWork.UsersRepository
-                .GetByAppUserIdAsync(appUserId, cancellationToken);
+                .GetByAppUserIdAsync(appUserId, ct);
 
             return userProfile is null
                 ? throw new InvalidOperationException($"User profile not found for identity {appUserId}")
@@ -63,10 +63,24 @@ namespace DeviceLog.Infrastructure.Services
         }
 
         /// <inheritdoc/>
-        public bool IsAdmin()
+        public async Task<Guid> GetCurrentAppUserIdAsync(CancellationToken ct = default)
         {
-            var user = _httpContextAccessor.HttpContext?.User;
-            return user != null && (user.IsInRole("admin") || user.IsInRole("Admin"));
+            var claimValue = _httpContextAccessor.HttpContext?.User
+                ?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!Guid.TryParse(claimValue, out var appUserId))
+                throw new UnauthorizedAccessException("User is not authenticated");
+
+            return appUserId;
+        }
+
+        /// <inheritdoc/>
+        public Task<bool> IsAdminAsync(CancellationToken ct = default)
+        {
+            var isAdmin = _httpContextAccessor.HttpContext?.User
+                .IsInRole("Admin") ?? false;
+
+            return Task.FromResult(isAdmin);
         }
 
         /// <inheritdoc/>

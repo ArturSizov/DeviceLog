@@ -14,20 +14,10 @@ namespace DeviceLog.Infrastructure.Identity.Services
     /// </summary>
     public class IdentityService : IIdentityService
     {
-        /// <summary>
-        /// Manages user creation, deletion, password validation, and lockout.
-        /// </summary>
         private readonly UserManager<AppUser> _userManager;
-
-        /// <summary>
-        /// Manages role existence checks and role assignment.
-        /// </summary>
         private readonly RoleManager<AppRole> _roleManager;
-
-        /// <summary>
-        /// Generates JWT access tokens for authenticated users.
-        /// </summary>
         private readonly ITokenService _tokenService;
+
         /// <summary>
         /// Initializes the identity service with required ASP.NET Core Identity dependencies.
         /// </summary>
@@ -196,18 +186,18 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
+        public async Task<BaseIdResponse> ChangePasswordAsync(Guid appUSerId, string currentPassword, string newPassword)
         {
-            var user = await _userManager.FindByIdAsync(userId.ToString());
+            var user = await _userManager.FindByIdAsync(appUSerId.ToString());
 
             if (user == null)
-                return BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
+                return BaseIdResponse.ValidationError("AppUserId", ErrorCodes.UserNotFound, "User not found");
 
             var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
 
             return result.Succeeded
-               ? BaseIdResponse.Success(userId)
-               : BaseIdResponse.ValidationError("UserId", ErrorCodes.ValidationFailed,
+               ? BaseIdResponse.Success(appUSerId)
+               : BaseIdResponse.ValidationError("AppUserId", ErrorCodes.ValidationFailed,
                    result.Errors.First().Description);
         }
 
@@ -239,6 +229,59 @@ namespace DeviceLog.Infrastructure.Identity.Services
             return user != null
                 ? BaseResponse<string>.Success(user.Email!)
                 : BaseResponse<string>.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
+        }
+
+        /// <inheritdoc/>
+        public async Task<BaseResponse<string>> GeneratePasswordResetTokenAsync(Guid appUserId)
+        {
+            var user = await _userManager.FindByIdAsync(appUserId.ToString());
+            if (user == null)
+                return BaseResponse<string>.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
+
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            return BaseResponse<string>.Success(token);
+        }
+
+        /// <inheritdoc/>
+        public async Task<BaseIdResponse> ResetPasswordAsync(Guid appUserId, string token, string newPassword)
+        {
+            var user = await _userManager.FindByIdAsync(appUserId.ToString());
+            if (user == null)
+                return BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
+
+            var result = await _userManager.ResetPasswordAsync(user, token, newPassword);
+
+            return result.Succeeded
+                ? BaseIdResponse.Success(appUserId)
+                : BaseIdResponse.ValidationError("Password", ErrorCodes.ValidationFailed, result.Errors.First().Description);
+        }
+
+        /// <inheritdoc/>
+        public async Task<BaseIdResponse> GeneratePasswordResetTokenByEmailAsync(string email)
+        {
+            var user = await _userManager.FindByEmailAsync(email);
+            if (user == null)
+                return BaseIdResponse.ValidationError("Email", ErrorCodes.UserNotFound, "User not found");
+
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+
+            //TODO: Sending via email (once IEmailService is available)
+
+            return BaseIdResponse.Success(user.Id);
+        }
+
+        /// <inheritdoc/>
+        public async Task<BaseIdResponse> ResetPasswordByEmailAsync(string email, string token, string newPassword)
+        {
+            var user = await _userManager.FindByEmailAsync(email);
+            if (user == null)
+                return BaseIdResponse.ValidationError("Email", ErrorCodes.UserNotFound, "User not found");
+
+            var result = await _userManager.ResetPasswordAsync(user, token, newPassword);
+
+            return result.Succeeded
+                ? BaseIdResponse.Success(user.Id)
+                : BaseIdResponse.ValidationError("Password", ErrorCodes.ValidationFailed, result.Errors.First().Description);
         }
     }
 }

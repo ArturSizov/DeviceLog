@@ -1,10 +1,16 @@
-﻿using DeviceLog.Application.Features.Commands.AppUser;
+﻿using DeviceLog.Application.Common.Interfaces;
+using DeviceLog.Application.Features.Commands.AppUser;
+using DeviceLog.Application.Features.Commands.Device;
 using DeviceLog.Application.Features.Queries.AppUser;
+using DeviceLog.Application.Features.Queries.Device;
 using DeviceLog.Application.Features.Queries.User;
+using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Contracts.Contracts.Request.AppUser;
+using DeviceLog.Contracts.Contracts.Request.Device;
 using DeviceLog.Contracts.Contracts.Response;
 using DeviceLog.Contracts.Contracts.Response.AppUser;
 using DeviceLog.Contracts.Contracts.Response.Device;
+using DeviceLog.Contracts.Errors;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,20 +22,24 @@ namespace DeviceLog.Api.Controllers
     /// All operations require Admin role authorization.
     /// Provides user lifecycle control: deletion, blocking, unblocking, and role inspection.
     /// </summary>
-    [Route("api/admin/users")] 
+    [Route("api/admin")] 
     [Authorize(Roles = "Admin")]
     public class AdminManagementController : BaseApiController
     {
         private readonly IMediator _mediator;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IIdentityService _identityService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="AdminManagementController"/> class.
         /// </summary>
         /// <param name="logger">Structured logger for administrative action tracing.</param>
         /// <param name="mediator">CQRS mediator for command and query dispatch.</param>
-        public AdminManagementController(IMediator mediator)
+        public AdminManagementController(IMediator mediator, IUnitOfWork unitOfWork, IIdentityService identityService)
         {
             _mediator = mediator;
+            _unitOfWork = unitOfWork;
+            _identityService = identityService;
         }
 
         /// <summary>
@@ -42,7 +52,7 @@ namespace DeviceLog.Api.Controllers
         /// <response code="200">User created successfully.</response>
         /// <response code="401">User is not authenticated or token has expired.</response>
         /// <response code="400">Email already registered, role not found, or validation failed.</response>
-        [HttpPost]
+        [HttpPost("user")]
         [ProducesResponseType(typeof(BaseIdResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status400BadRequest)]
@@ -73,26 +83,6 @@ namespace DeviceLog.Api.Controllers
         public async Task<IActionResult> GetUserProfile(Guid userId, CancellationToken ct)
         {
             var result = await _mediator.Send(new GetUserProfileQuery(userId), ct);
-            return ProcessResponse(result);
-        }
-
-        /// <summary>
-        /// Returns the profile of the currently app user ID.
-        /// <param name="userAppId">The unique identifier of the target user app id.</param>
-        /// <param name="ct">A token to monitor for cancellation requests.</param>
-        /// Includes display name, email, device count, and account creation date.
-        /// </summary>
-        /// <returns>User profile data.</returns>
-        /// <response code="200">Profile retrieved successfully.</response>
-        /// <response code="401">User is not authenticated or token has expired.</response>
-        /// <response code="404">Profile not found for the authenticated user.</response>
-        [HttpGet("{userAppId:guid}/app/profile")]
-        [ProducesResponseType(typeof(BaseResponse<UserProfileResponse>), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetUserProfileAppId(Guid userAppId, CancellationToken ct)
-        {
-            var result = await _mediator.Send(new GetByAppUserIdQuery(userAppId), ct);
             return ProcessResponse(result);
         }
 
@@ -189,14 +179,96 @@ namespace DeviceLog.Api.Controllers
         /// <response code="200">Users retrieved successfully.</response>
         /// <response code="401">User is not authenticated or token has expired.</response>
         /// <response code="404">No users found.</response>
-        [HttpGet]
+        [HttpGet("users")]
         [ProducesResponseType(typeof(BaseResponse<IList<UserProfileResponse>>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetAllUsers(CancellationToken ct)
         {
-            var users = await _mediator.Send(new GetAllUsersQuery(), ct);
+            var users = await _mediator.Send(new GetUsersQuery(), ct);
             return ProcessResponse(users);
+        }
+        
+        /// <summary>
+        /// Updates a user's profile details. Restricted to administrators only.
+        /// </summary>
+        /// <param name="id">User unique identifier.</param>
+        /// <param name="request">Updated user profile data.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Updated user ID on success.</returns>
+        /// <response code="200">User updated successfully.</response>
+        /// <response code="400">Validation failed or user not found.</response>
+        /// <response code="401">User is not authenticated.</response>
+        [HttpPut("{userId:guid}")]
+        [ProducesResponseType(typeof(BaseIdResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> UpdateUser([FromRoute] Guid userId, [FromBody] UpdateAppUserRequest request, CancellationToken ct)
+        {
+            var command = new UpdateAppUserCommand(userId, request.Name, request.AppUserId, request.IsDeleted);
+            var result = await _mediator.Send(command, ct);
+            return ProcessResponse(result);
+        }
+
+        /// <summary>
+        /// Creates a new device for any user. Admin only.
+        /// </summary>
+        /// <param name="request">Device data including target user ID.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Created device ID.</returns>
+        /// <response code="200">Device created successfully.</response>
+        /// <response code="400">Validation error or duplicate IP.</response>
+        /// <response code="500">Unexpected server error.</response>
+        [ProducesResponseType(typeof(BaseIdResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> CreateDevice([FromBody] DeviceRequest request, CancellationToken ct)
+        {
+            var command = new CreateDeviceCommand(request.Name, request.Ip, request.UserId, request.Location);
+            var response = await _mediator.Send(command, ct);
+            return ProcessResponse(response);
+        }
+
+        /// <summary>
+        /// Updates any device in the system. Admin only.
+        /// </summary>
+        /// <param name="id">Device GUID.</param>
+        /// <param name="request">Updated device data including target user ID.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Updated device ID.</returns>
+        /// <response code="200">Device updated successfully.</response>
+        /// <response code="401">User is not authenticated.</response>
+        /// <response code="404">Device not found.</response>
+        [HttpPut("devices/{deviceId:guid}")]
+        [ProducesResponseType(typeof(BaseIdResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> UpdateDevice([FromRoute] Guid deviceId, [FromBody] DeviceRequest request, CancellationToken ct)
+        {
+            var command = new UpdateDeviceCommand(deviceId, request.Name, request.Ip, request.UserId, request.Location, request.IsMonitoringEnabled);
+            var response = await _mediator.Send(command, ct);
+            return ProcessResponse(response);
+        }
+
+        /// <summary>
+        /// Deletes a device by its unique identifier. Admin only.
+        /// </summary>
+        /// <param name="deviceId">Device GUID to delete.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Deleted device ID on success.</returns>
+        /// <response code="200">Device deleted successfully.</response>
+        /// <response code="401">User is not authenticated.</response>
+        /// <response code="404">Device not found.</response>
+        [HttpDelete("devices/{deviceId:guid}")]
+        [ProducesResponseType(typeof(BaseIdResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> DeleteDevice([FromRoute] Guid deviceId, CancellationToken ct)
+        {
+            var command = new DeleteDeviceCommand(deviceId);
+            var response = await _mediator.Send(command, ct);
+            return ProcessResponse(response);
         }
 
         /// <summary>
@@ -211,10 +283,10 @@ namespace DeviceLog.Api.Controllers
         [ProducesResponseType(typeof(BaseResponse<IList<DeviceResponse>>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetAllDevices(CancellationToken ct)
+        public async Task<IActionResult> GetDevices(CancellationToken ct)
         {
-            var devices = await _mediator.Send(new GetAllDevicesQuery(), ct);
-            return ProcessResponse(devices);
+            var result = await _mediator.Send(new GetAllDevicesQuery(), ct);
+            return ProcessResponse(result);
         }
 
         /// <summary>
@@ -237,43 +309,65 @@ namespace DeviceLog.Api.Controllers
         }
 
         /// <summary>
-        /// Retrieves all devices belonging to a user identified by their identity AppUserId.
+        /// Retrieves a device by its unique identifier.
         /// </summary>
-        /// <param name="appUserId">Identity user GUID from ASP.NET Core Identity.</param>
+        /// <param name="deviceId">Device GUID.</param>
         /// <param name="ct">Cancellation token.</param>
-        /// <returns>Collection of devices for the specified user.</returns>
-        /// <response code="200">Devices retrieved successfully.</response>
+        /// <returns>Device details.</returns>
+        /// <response code="200">Device found.</response>
         /// <response code="401">User is not authenticated.</response>
-        /// <response code="404">User not found.</response>
-        [HttpGet("{appUserId:guid}/app/devices")]
-        [ProducesResponseType(typeof(BaseResponse<IList<DeviceResponse>>), StatusCodes.Status200OK)]
+        /// <response code="404">Device not found.</response>
+        [HttpGet("devices/{deviceId:guid}")]
+        [ProducesResponseType(typeof(BaseResponse<DeviceResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetAppUserDevices([FromRoute] Guid appUserId, CancellationToken ct)
+        public async Task<IActionResult> GetDeviceById([FromRoute] Guid deviceId, CancellationToken ct)
         {
-            var devices = await _mediator.Send(new GetByAppUserIdQuery(appUserId), ct);
-            return ProcessResponse(devices);
+            var device = await _mediator.Send(new GetDeviceByIdQuery(deviceId), ct);
+            return ProcessResponse(device);
         }
 
         /// <summary>
-        /// Updates a user's profile details. Restricted to administrators only.
+        /// Retrieves a device by its IP address.
         /// </summary>
-        /// <param name="id">User unique identifier.</param>
-        /// <param name="request">Updated user profile data.</param>
+        /// <param name="deviceIp">Device IP address.</param>
         /// <param name="ct">Cancellation token.</param>
-        /// <returns>Updated user ID on success.</returns>
-        /// <response code="200">User updated successfully.</response>
-        /// <response code="400">Validation failed or user not found.</response>
+        /// <returns>Device details.</returns>
+        /// <response code="200">Device found.</response>
         /// <response code="401">User is not authenticated.</response>
-        [HttpPut("{id:guid}")]
+        /// <response code="404">Device not found.</response>
+        [HttpGet("devices/{deviceIp}")]
+        [ProducesResponseType(typeof(BaseResponse<DeviceResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetDeviceByIp([FromRoute] string deviceIp, CancellationToken ct)
+        {
+            var device = await _mediator.Send(new GetDeviceByIpQuery(deviceIp), ct);
+            return ProcessResponse(device);
+        }
+
+        /// <summary>
+        /// Generates a password reset token for a user. Admin only.
+        /// The token is sent to the user, who then sets a new password without revealing it to the admin.
+        /// </summary>
+        /// <param name="userId">Domain user GUID.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Password reset token on success.</returns>
+        /// <response code="200">Reset token generated successfully.</response>
+        /// <response code="400">User not found.</response>
+        /// <response code="401">User is not authenticated or not an admin.</response>
+        [HttpPost("users/{userId:guid}/generate-reset-token")]
         [ProducesResponseType(typeof(BaseIdResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> UpdateUser([FromRoute] Guid id, [FromBody] UpdateAppUserRequest request, CancellationToken ct)
+        public async Task<IActionResult> GenerateResetToken([FromRoute] Guid userId, CancellationToken ct)
         {
-            var command = new UpdateAppUserCommand(id, request.Name, request.AppUserId, request.IsDeleted);
-            var result = await _mediator.Send(command, ct);
+            var userEntity = await _unitOfWork.UsersRepository.GetByIdAsync(userId, ct);
+
+            if (userEntity == null)
+                return ProcessResponse(BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found"));
+
+            var result = await _identityService.GeneratePasswordResetTokenAsync(userEntity.AppUserId);
             return ProcessResponse(result);
         }
     }

@@ -2,11 +2,10 @@
 using DeviceLog.Contracts.Contracts.Response.Device;
 using MediatR;
 
-namespace DeviceLog.Application.Features.Queries.AppUser
+namespace DeviceLog.Application.Features.Queries.Device
 {
-    // Application/Features/Queries/Device/GetAllDevicesQuery.cs
     /// <summary>
     /// Query to retrieve all devices in the system. Admin only.
     /// </summary>
-    public record GetAllDevicesQuery : IRequest<BaseResponse<IEnumerable<DeviceResponse>>>;
+    public record GetAllDevicesQuery : IRequest<BaseResponse<IEnumerable<AdminDeviceResponse>>>;
 }

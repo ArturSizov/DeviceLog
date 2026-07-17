@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace DeviceLog.Infrastructure.Configurations
 {
     /// <summary>
-    /// App user role configuration
+    /// Configures the <see cref="AppUserRole"/> table schema, constraints, and relationships.
     /// </summary>
     public class AppUserRoleConfiguration : IEntityTypeConfiguration<AppUserRole>
     {

@@ -91,7 +91,7 @@ namespace DeviceLog.Application.Interfaces.Repositories
         /// A task that represents the asynchronous operation. 
         /// The task result contains <see langword="true"/> if the user exists; otherwise, <see langword="false"/>.
         /// </returns>
-        Task<bool> ExistsUserAsync(Guid userId, CancellationToken ct = default);
+        Task<bool> ExistsUserAsync(Guid? userId, CancellationToken ct = default);
 
         /// <summary>
         /// Asynchronously checks whether a app user entity exists in the persistent store matching the specified identifier.

@@ -59,11 +59,11 @@ namespace DeviceLog.Infrastructure.Repositories
         }
 
         /// <inheritdoc/>
-        public async Task<IEnumerable<UserModel>> ReadAllAsync(CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<UserModel>> ReadAllAsync(CancellationToken ct = default)
         {
             var entities = await _dbContext.UsersEntity
                 .AsNoTracking()
-                .ToListAsync(cancellationToken);
+                .ToListAsync(ct);
 
             return entities.Select(entity => entity.ToModel());
         }
@@ -105,7 +105,19 @@ namespace DeviceLog.Infrastructure.Repositories
         }
 
         /// <inheritdoc/>
-        public async Task<bool> ExistsUserAsync(Guid userId, CancellationToken ct = default)
+        public async Task<bool> UpdateOwnProfileAsync(Guid id, string name, CancellationToken ct = default)
+        {
+            var rowsAffected = await _dbContext.UsersEntity
+                .Where(d => d.Id == id)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(b => b.Name, name),
+                    ct);
+
+            return rowsAffected > 0;
+        }
+
+        /// <inheritdoc/>
+        public async Task<bool> ExistsUserAsync(Guid? userId, CancellationToken ct = default)
         {
             return await _dbContext.UsersEntity
                         .AnyAsync(u => u.Id == userId,
@@ -118,18 +130,6 @@ namespace DeviceLog.Infrastructure.Repositories
             return await _dbContext.UsersEntity
                         .AnyAsync(u => u.AppUserId == appUserId,
                         ct);
-        }
-
-        /// <inheritdoc/>
-        public async Task<bool> UpdateOwnProfileAsync(Guid id, string name, CancellationToken ct = default)
-        {
-            var rowsAffected = await _dbContext.UsersEntity
-                .Where(d => d.Id == id)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(b => b.Name, name),
-                    ct);
-
-            return rowsAffected > 0;
         }
     }
 }

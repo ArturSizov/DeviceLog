@@ -22,6 +22,7 @@
         public const string InvalidEmail = "USER-004";
         public const string UserAlreadyBlocked = "USER-005";
         public const string UserAlreadyUnblocked = "USER-006";
+        public const string UserIdRequired = "USER-007";
 
         // Role
         public const string RoleNotFound = "ROLE-001";
@@ -35,6 +36,7 @@
         public const string InvalidIpAddress = "DEV-005";
         public const string DeviceNotAccessible = "DEV-006";
         public const string MonitoringAlreadyEnabled = "DEV-007";
+        public const string DeviceIdRequired = "DEV-008";
 
         // Validation
         public const string ValidationFailed = "VAL-001";

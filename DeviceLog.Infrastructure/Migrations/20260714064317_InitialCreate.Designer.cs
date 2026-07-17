@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DeviceLog.Infrastructure.Migrations
 {
     [DbContext(typeof(DeviceLogDbContext))]
-    [Migration("20260707062043_InitialCreate")]
+    [Migration("20260714064317_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -33,29 +33,39 @@ namespace DeviceLog.Infrastructure.Migrations
 
                     b.Property<string>("Ip")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)");
 
                     b.Property<bool>("IsMonitoringEnabled")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<bool>("IsOnline")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Location")
-                        .HasColumnType("text");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Ip")
+                        .IsUnique();
+
                     b.HasIndex("UserId");
 
-                    b.ToTable("DevicesEntity");
+                    b.ToTable("Devices", (string)null);
                 });
 
             modelBuilder.Entity("DeviceLog.Infrastructure.Identity.Supply.UserEntity", b =>
@@ -68,21 +78,23 @@ namespace DeviceLog.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<bool>("IsDeleted")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AppUserId")
                         .IsUnique();
 
-                    b.HasIndex("Name")
-                        .IsUnique();
+                    b.HasIndex("IsDeleted");
 
-                    b.ToTable("UsersEntity");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("DeviceLog.Infrastructure.Identity.Users.AppRole", b =>
@@ -284,7 +296,9 @@ namespace DeviceLog.Infrastructure.Migrations
                 {
                     b.HasOne("DeviceLog.Infrastructure.Identity.Supply.UserEntity", "User")
                         .WithMany("Devices")
-                        .HasForeignKey("UserId");
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });
@@ -292,9 +306,10 @@ namespace DeviceLog.Infrastructure.Migrations
             modelBuilder.Entity("DeviceLog.Infrastructure.Identity.Supply.UserEntity", b =>
                 {
                     b.HasOne("DeviceLog.Infrastructure.Identity.Users.AppUser", "AppUser")
-                        .WithOne("Customer")
+                        .WithOne("UserEntity")
                         .HasForeignKey("DeviceLog.Infrastructure.Identity.Supply.UserEntity", "AppUserId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("AppUser");
                 });
@@ -366,7 +381,7 @@ namespace DeviceLog.Infrastructure.Migrations
 
             modelBuilder.Entity("DeviceLog.Infrastructure.Identity.Users.AppUser", b =>
                 {
-                    b.Navigation("Customer");
+                    b.Navigation("UserEntity");
 
                     b.Navigation("UserRoles");
                 });

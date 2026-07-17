@@ -17,6 +17,22 @@ namespace DeviceLog.Application.Interfaces.Repositories
         Task<DeviceModel?> GetByIdAsync(Guid id, CancellationToken ct = default);
 
         /// <summary>
+        /// Retrieves all registered devices regardless of ownership.
+        /// Intended for admin-level monitoring dashboards.
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Collection of all devices in the system.</returns>
+        Task<IEnumerable<DeviceModel>> GetAllAsync(CancellationToken ct = default);
+
+        /// <summary>
+        /// Retrieves all devices with their owner information eagerly loaded.
+        /// Intended for admin-level views where device ownership must be displayed.
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Collection of all devices with User navigation property populated.</returns>
+        Task<IEnumerable<DeviceModel>> GetAllWithUsersAsync(CancellationToken ct = default);
+
+        /// <summary>
         /// Asynchronously queries the persistence layer for a network device matching a specific IP address.
         /// </summary>
         /// <param name="ip">The network IP address string to search for.</param>
@@ -50,7 +66,7 @@ namespace DeviceLog.Application.Interfaces.Repositories
         /// /// <param name="isMonitoringEnabled">Sets a flag indicating whether the device is currently being monitored.</param>
         /// <param name="ct">A token to monitor for operation cancellation requests.</param>
         /// <returns>A task containing the newly generated unique tracking identifier (<see cref="Guid"/>) assigned to the created record.</returns>
-        Task<Guid> CreateAsync(string name, string ip, Guid userId, bool isMonitoringEnabled = true, CancellationToken ct = default);
+        Task<Guid> CreateAsync(string name, string ip, Guid? userId, string? location, bool isMonitoringEnabled = true, CancellationToken ct = default);
 
         /// <summary>
         /// Directly schedules the permanent removal of a database record matching the provided tracking identifier.
@@ -73,7 +89,7 @@ namespace DeviceLog.Application.Interfaces.Repositories
         /// <param name="isMonitoringEnabled">Indicates whether the background ping monitoring is active for this device.</param>
         /// <param name="ct">A token to monitor for operation cancellation requests.</param>
         /// <returns>A task containing <see langword="true"/> if the device was successfully updated; otherwise, <see langword="false"/>.</returns>
-        Task<bool> UpdateFieldsAsync(Guid id, string name, string ip, Guid userId, string? location, bool isMonitoringEnabled, CancellationToken ct = default);
+        Task<bool> UpdateFieldsAsync(Guid id, string name, string ip, Guid? userId, string? location, bool isMonitoringEnabled, CancellationToken ct = default);
 
         /// <summary>
         /// Directly triggers a fast atomic update targeting only the online status column of a specific device.

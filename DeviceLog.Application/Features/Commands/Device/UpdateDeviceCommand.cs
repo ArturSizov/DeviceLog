@@ -7,5 +7,5 @@ namespace DeviceLog.Application.Features.Commands.Device
     /// Command contract for upadting an existing network device by its identifier.
     /// Returns a standard <see cref="BaseIdResponse"/> containing the deleted record tracker.
     /// </summary>
-    public record UpdateDeviceCommand(Guid Id, string Name, string Ip, Guid UserId, string? Location, bool IsMonitoringEnabled) : IRequest<BaseIdResponse>;
+    public record UpdateDeviceCommand(Guid Id, string Name, string Ip, Guid? UserId, string? Location, bool IsMonitoringEnabled) : IRequest<BaseIdResponse>;
 }

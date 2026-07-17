@@ -1,23 +1,24 @@
 ﻿using DeviceLog.Application.Features.Commands.Device;
 using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Contracts.Contracts.Response;
+using DeviceLog.Contracts.Errors;
 using MediatR;
 
 namespace DeviceLog.Application.Features.Handlers.Device
 {
     /// <summary>
-    /// Command handler responsible for executing the business workflow to provision and register a new network device.
+    /// Command handler responsible for executing the business workflow to provision and register a new admin network device.
     /// Implements the MediatR <see cref="IRequestHandler{TRequest, TResponse}"/> contract.
     /// </summary>
-    public class CreateDeviceHandler : IRequestHandler<CreateDeviceCommand, BaseIdResponse>
+    public class CreateDeviceCommandHandler : IRequestHandler<CreateDeviceCommand, BaseIdResponse>
     {
         private readonly IUnitOfWork _unitOfWork;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="CreateDeviceHandler"/> class.
+        /// Initializes a new instance of the <see cref="CreateDeviceCommandHandler"/> class.
         /// </summary>
         /// <param name="unitOfWork">The centralized unit of work abstraction managing underlying infrastructure repositories.</param>
-        public CreateDeviceHandler(IUnitOfWork unitOfWork)
+        public CreateDeviceCommandHandler(IUnitOfWork unitOfWork)
         {
             _unitOfWork = unitOfWork;
         }
@@ -34,12 +35,13 @@ namespace DeviceLog.Application.Features.Handlers.Device
             var existingDevice = await _unitOfWork.DevicesRepository.GetDeviceByIpAsync(request.Ip, ct);
 
             if (existingDevice != null)
-                return BaseIdResponse.Failure("Device with this IP address already exists.");
+                return BaseIdResponse.ValidationError("Ip", ErrorCodes.DeviceAlreadyExists, "Device with this IP address already exists");
 
-            var newDeviceId = await _unitOfWork.DevicesRepository.CreateAsync(request.Name, request.Ip, request.UserId, request.IsMonitoringEnabled, ct);
+            var newDeviceId = await _unitOfWork.DevicesRepository.CreateAsync(
+                request.Name, request.Ip, request.UserId, request.Location, request.IsMonitoringEnabled, ct);
 
             if (!await _unitOfWork.CompleteAsync(ct))
-                return BaseIdResponse.Failure("Failed to persist the device record to the database.");
+                return BaseIdResponse.Failure("Failed to persist the device record to the database");
 
             return BaseIdResponse.Success(newDeviceId);
         }

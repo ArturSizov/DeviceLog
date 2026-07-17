@@ -7,5 +7,5 @@ namespace DeviceLog.Application.Features.Commands.Device
     /// Command contract for deleting an existing network device by its identifier.
     /// Returns a standard <see cref="BaseIdResponse"/> containing the deleted record tracker.
     /// </summary>
-    public record DeleteDeviceCommand(Guid Id) : IRequest<BaseIdResponse>;
+    public record DeleteDeviceCommand(Guid DeviceId) : IRequest<BaseIdResponse>;
 }

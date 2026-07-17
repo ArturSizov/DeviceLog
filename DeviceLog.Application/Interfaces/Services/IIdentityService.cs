@@ -61,5 +61,20 @@ namespace DeviceLog.Application.Common.Interfaces
         /// Gets user email by identity ID.
         /// </summary>
         Task<BaseResponse<string>> GetEmailByAppUserIdAsync(Guid appUserId);
+
+        /// <summary>
+        /// Generates a password reset token for the specified user. Admin only.
+        /// </summary>
+        Task<BaseResponse<string>> GeneratePasswordResetTokenAsync(Guid appUserId);
+
+        /// <summary>
+        /// Generates a password reset token by email. No authentication required.
+        /// </summary>
+        Task<BaseIdResponse> GeneratePasswordResetTokenByEmailAsync(string email);
+
+        /// <summary>
+        /// Resets password using email, token, and new password. No authentication required.
+        /// </summary>
+        Task<BaseIdResponse> ResetPasswordByEmailAsync(string email, string token, string newPassword);
     }
 }

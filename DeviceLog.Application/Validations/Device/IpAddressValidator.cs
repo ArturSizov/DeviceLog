@@ -1,5 +1,6 @@
 ﻿using DeviceLog.Contracts.Errors;
 using FluentValidation;
+using System.Net;
 
 namespace DeviceLog.Application.Validations.Device
 {
@@ -14,9 +15,16 @@ namespace DeviceLog.Application.Validations.Device
                 .NotEmpty()
                 .WithErrorCode(ErrorCodes.IpAddressRequired)
                 .WithMessage("IP address is required")
-                .Matches(@"^(\d{1,3}\.){3}\d{1,3}$")
+                .Must(BeValidIpv4OrIpv6)
                 .WithErrorCode(ErrorCodes.InvalidIpAddress)
                 .WithMessage("Invalid IP address format");
+        }
+
+        private static bool BeValidIpv4OrIpv6(string ip)
+        {
+            if (!IPAddress.TryParse(ip, out var address))
+                return false;
+            return ip.Contains('.') || ip.Contains(':');
         }
     }
 }

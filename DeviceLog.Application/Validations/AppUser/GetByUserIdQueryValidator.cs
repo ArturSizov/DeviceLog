@@ -1,4 +1,4 @@
-﻿using DeviceLog.Application.Features.Queries.AppUser;
+﻿using DeviceLog.Application.Features.Queries.Device;
 using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Contracts.Errors;
 using FluentValidation;

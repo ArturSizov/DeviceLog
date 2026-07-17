@@ -2,7 +2,7 @@
 using DeviceLog.Contracts.Contracts.Response.Device;
 using MediatR;
 
-namespace DeviceLog.Application.Features.Queries.AppUser
+namespace DeviceLog.Application.Features.Queries.Device
 {
     // Application/Features/Queries/Device/GetUserDevicesQuery.cs
     /// <summary>
