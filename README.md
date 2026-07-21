@@ -56,25 +56,58 @@
 
 ## 📁 Структура проекта
 
+- **DeviceLog.Api** — Контроллеры, middleware, Program.cs
+- **DeviceLog.Application** — CQRS (Commands/Queries/Handlers), валидаторы, интерфейсы
+- **DeviceLog.Application.Tests** — Юнит-тесты (23 теста)
+- **DeviceLog.Contracts** — Response/Request DTO, коды ошибок
+- **DeviceLog.Domain** — Доменные модели (DeviceModel, UserModel)
+- **DeviceLog.Infrastructure** — EF Core, Identity, репозитории, фоновые сервисы
+
 ---
 
 ## 🐳 Быстрый старт (Docker)
 
 ```bash
-git clone https://github.com/ArturSizov/DeviceLog.git
+git clone https://github.com/your-username/DeviceLog.git
 cd DeviceLog
 docker compose up -d
+```
 
+API: `http://localhost:8080` | Docs: `http://localhost:8080/scalar/v1`
+
+При первом запуске автоматически создаётся тестовая учётная запись администратора:
+
+- Email: `admin@mail.ru`
+- Пароль: `123654789!`
+
+---
+
+## 🔒 Безопасность
+
+- Все пользовательские операции проверяют владельца устройства
+- Ошибка "Device not found" возвращается и для несуществующего, и для чужого устройства — предотвращает enumeration
+- Пароли хешируются (ASP.NET Core Identity), сброс через одноразовый токен
+- Админские эндпоинты защищены `[Authorize(Roles = "Admin")]`
+
+---
+
+## 🧪 Тестирование
+
+```bash
 dotnet test
+```
 
-Результат: 23 теста, все пройдены
+23 теста, все пройдены:
 
-✅ LoginUserCommandValidatorTests           (4 теста)
-✅ IpAddressValidatorTests                  (5 тестов)
-✅ GetDevicesQueryHandlerTests              (2 теста)
-✅ CreateMyDeviceCommandHandlerTests        (2 теста)
-✅ UpdateMyDeviceCommandHandlerTests        (3 теста)
-✅ DeleteMyDeviceCommandHandlerTests        (3 теста)
-✅ CreateDeviceCommandHandlerTests (Admin)  (2 теста)
-✅ DeleteDeviceCommandHandlerTests (Admin)  (2 теста)
+| Класс | Тестов |
+|-------|--------|
+| LoginUserCommandValidatorTests | 4 |
+| IpAddressValidatorTests | 5 |
+| GetDevicesQueryHandlerTests | 2 |
+| CreateMyDeviceCommandHandlerTests | 2 |
+| UpdateMyDeviceCommandHandlerTests | 3 |
+| DeleteMyDeviceCommandHandlerTests | 3 |
+| CreateDeviceCommandHandlerTests (Admin) | 2 |
+| DeleteDeviceCommandHandlerTests (Admin) | 2 |
 
+Покрыты сценарии: успешный путь, not found, чужие устройства, дубликаты IP, невалидные данные.
