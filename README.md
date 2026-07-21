@@ -68,7 +68,7 @@
 ## 🐳 Быстрый старт (Docker)
 
 ```bash
-git clone https://github.com/your-username/DeviceLog.git
+git clone https://github.com/ArturSizov/DeviceLog.git
 cd DeviceLog
 docker compose up -d
 ```
