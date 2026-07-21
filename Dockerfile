@@ -28,8 +28,12 @@ FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
 RUN dotnet publish -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
-# 4. Final launch layer (copying results from `publish` to `base`)
+# 4. Final launch layer
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+
+# Install Kerberos library for PostgreSQL authentication
+RUN apt-get update && apt-get install -y libgssapi-krb5-2 && rm -rf /var/lib/apt/lists/*
+
 ENTRYPOINT ["dotnet", "DeviceLog.Api.dll"]
