@@ -139,14 +139,36 @@ namespace DeviceLog.Infrastructure.Repositories
         /// <inheritdoc/>
         public async Task<bool> UpdateStatusAsync(Guid id, bool isOnline, CancellationToken ct = default)
         {
-
             var rowsAffected = await _dbContext.DevicesEntity
-                .Where(d => d.Id == id)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(b => b.IsOnline, isOnline),
-                    ct);
+                    .Where(d => d.Id == id)
+                    .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(d => d.IsOnline, isOnline)
+                    .SetProperty(d => d.LastSeen, DateTimeOffset.UtcNow),
+            ct);
 
             return rowsAffected > 0;
+        }
+
+        /// <inheritdoc/>
+        public async Task<IEnumerable<DeviceModel>> GetMonitoredDevicesAsync(CancellationToken ct = default)
+        {
+            var entities = await _dbContext.DevicesEntity
+                 .AsNoTracking()
+                 .Where(d => d.IsMonitoringEnabled)
+                 .ToListAsync(ct);
+
+            return entities.Select(e => e.ToModel());
+        }
+
+        /// <inheritdoc/>
+        public async Task<IEnumerable<DeviceModel>> GetMonitoredDevicesWithUserAsync(CancellationToken ct = default)
+        {
+            return await _dbContext.DevicesEntity
+                .AsNoTracking()
+                .Where(d => d.IsMonitoringEnabled)
+                .Include(d => d.User)
+                .Select(e => e.ToModel())
+                .ToListAsync(ct);
         }
     }
 }

@@ -23,7 +23,9 @@ namespace DeviceLog.Application.Mapping
             Ip = model.Ip,
             IsOnline = model.IsOnline,
             IsMonitoringEnabled = model.IsMonitoringEnabled,
-            Location = model.Location
+            Location = model.Location,
+            LastSeen = model.LastSeen,
+            User = model.User?.ToEntity()!
         };
 
         /// <summary>
@@ -41,7 +43,8 @@ namespace DeviceLog.Application.Mapping
             IsOnline = entity.IsOnline,
             IsMonitoringEnabled = entity.IsMonitoringEnabled,
             Name = entity.Name,
-            OwnerName = entity.User?.Name ?? "Unknown"
+            User = entity.User?.ToModel(),
+            LastSeen = entity.LastSeen
         };
     }
 }

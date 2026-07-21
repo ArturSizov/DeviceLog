@@ -101,5 +101,25 @@ namespace DeviceLog.Application.Interfaces.Repositories
         /// <returns>A task containing <see langword="true"/> if the device status was successfully updated; otherwise, <see langword="false"/> (e.g., if the device was concurrently deleted).</returns>
         Task<bool> UpdateStatusAsync(Guid id, bool isOnline, CancellationToken ct = default);
 
+        /// <summary>
+        /// Retrieves all devices that have background monitoring enabled.
+        /// Used exclusively by the polling service to determine which devices to ping.
+        /// Returns lightweight read-only entities without change tracking for maximum performance.
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Collection of devices where <see cref="DeviceModel.IsMonitoringEnabled"/> is true.</returns>
+        Task<IEnumerable<DeviceModel>> GetMonitoredDevicesAsync(CancellationToken ct = default);
+
+        /// <summary>
+        /// Retrieves all devices with monitoring enabled along with their owner information.
+        /// Eagerly loads the <see cref="DeviceModel.User"/> navigation property to access per-user polling intervals.
+        /// Used exclusively by the background polling service to determine which devices to ping
+        /// and at what frequency based on each user's <see cref="UserModel.PollingIntervalSeconds"/> setting.
+        /// Returns read-only entities without change tracking for maximum performance.
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Collection of monitored devices with their User property populated.</returns>
+        Task<IEnumerable<DeviceModel>> GetMonitoredDevicesWithUserAsync(CancellationToken ct = default);
+
     }
 }

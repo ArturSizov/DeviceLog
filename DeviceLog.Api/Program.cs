@@ -7,6 +7,7 @@ using DeviceLog.Application.Interfaces.Services;
 using DeviceLog.Application.Validations.User;
 using DeviceLog.Contracts.Contracts.Response;
 using DeviceLog.Infrastructure;
+using DeviceLog.Infrastructure.HealthChecks;
 using DeviceLog.Infrastructure.Identity.Seed;
 using DeviceLog.Infrastructure.Identity.Services;
 using DeviceLog.Infrastructure.Identity.Users;
@@ -148,10 +149,16 @@ namespace DeviceLog.DeviceLog.Api
 
             // Application Services
             builder.Services
+                .AddHostedService<DevicePollingService>()
                 .AddScoped<IIdentityService, IdentityService>()
                 .AddScoped<ITokenService, TokenService>()
                 .AddScoped<ISecurityService, SecurityService>()
-                .AddScoped<IUnitOfWork, UnitOfWork>();
+                .AddScoped<IUnitOfWork, UnitOfWork>()
+                .AddScoped<IPingService, PingService>();
+
+            builder.Services
+                .AddHealthChecks()
+                .AddCheck<DevicePollingHealthCheck>("device_polling");
 
             //Repositories
             builder.Services

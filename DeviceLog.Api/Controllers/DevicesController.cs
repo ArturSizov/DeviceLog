@@ -154,5 +154,23 @@ namespace DeviceLog.Api.Controllers
             var response = await _mediator.Send(command, ct);
             return ProcessResponse(response);
         }
+
+        /// <summary>
+        /// Pings a device by IP address to check its network availability.
+        /// Does not require device registration — useful for diagnostics before adding to the system.
+        /// </summary>
+        /// <param name="ip">IP address to ping.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Online status and ping latency.</returns>
+        /// <response code="200">Ping completed successfully.</response>
+        /// <response code="400">Invalid IP address format.</response>
+        [HttpGet("ping/{ip}")]
+        [ProducesResponseType(typeof(BaseResponse<DevicePingResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> PingDevice([FromRoute] string ip, CancellationToken ct)
+        {
+            var result = await _mediator.Send(new PingDeviceQuery(ip), ct);
+            return ProcessResponse(result);
+        }
     }
 }

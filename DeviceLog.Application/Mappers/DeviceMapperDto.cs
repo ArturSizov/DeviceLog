@@ -37,7 +37,6 @@ public static class DeviceMapperDto
         Location = response.Location,
         IsOnline = response.IsOnline,
         IsMonitoringEnabled = response.IsMonitoringEnabled,
-        OwnerName = response.OwnerName,
         UserId = response.UserId
     };
 
@@ -71,6 +70,6 @@ public static class DeviceMapperDto
         IsOnline = model.IsOnline,
         IsMonitoringEnabled = model.IsMonitoringEnabled,
         UserId = model.UserId,
-        OwnerName = model.OwnerName
+        OwnerName = model?.User?.Name ?? "Unknown"
     };
 }

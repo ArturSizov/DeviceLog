@@ -113,5 +113,15 @@ namespace DeviceLog.Application.Interfaces.Repositories
         /// <param name="ct">Cancellation token.</param>
         /// <returns>True if the user was found and updated; otherwise, false.</returns>
         Task<bool> UpdateOwnProfileAsync(Guid id, string name, CancellationToken ct = default);
+
+        /// <summary>
+        /// Updates the polling interval for a specific user.
+        /// Executes a direct database update without loading the entity into memory.
+        /// </summary>
+        /// <param name="id">Domain user GUID.</param>
+        /// <param name="intervalSeconds">New polling interval in seconds.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>True if the user was found and updated; otherwise false.</returns>
+        Task<bool> UpdateFieldPollingIntervalAsync(Guid id, int intervalSeconds, CancellationToken ct = default);
     }
 }

@@ -9,6 +9,7 @@
         public string? Location { get; set; }
         public bool IsOnline { get; set; }
         public bool IsMonitoringEnabled { get; set; }
-        public string OwnerName { get; set; } = null!;
+        public UserModel? User { get; set; }
+        public DateTimeOffset? LastSeen { get; set; }
     }
 }

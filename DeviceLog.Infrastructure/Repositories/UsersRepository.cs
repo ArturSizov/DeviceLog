@@ -3,21 +3,16 @@ using DeviceLog.Application.Mapping;
 using DeviceLog.Domain.Models;
 using DeviceLog.Infrastructure.Identity.Supply;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace DeviceLog.Infrastructure.Repositories
 {
     public class UsersRepository : IUsersRepository
     {
-        /// <summary>
-        /// Db context
-        /// </summary>
         private readonly DeviceLogDbContext _dbContext;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="DevicesRepository"/> class.
         /// </summary>
-        /// <param name="logger"></param>
         /// <param name="dbContext"></param>
         public UsersRepository(DeviceLogDbContext dbContext)
         {
@@ -105,6 +100,18 @@ namespace DeviceLog.Infrastructure.Repositories
         }
 
         /// <inheritdoc/>
+        public async Task<bool> UpdateFieldPollingIntervalAsync(Guid id, int intervalSeconds, CancellationToken ct = default)
+        {
+            var rowsAffected = await _dbContext.UsersEntity
+               .Where(d => d.Id == id)
+               .ExecuteUpdateAsync(setters => setters
+                   .SetProperty(b => b.PollingIntervalSeconds, intervalSeconds),
+                   ct);
+
+            return rowsAffected > 0;
+        }
+
+        /// <inheritdoc/>
         public async Task<bool> UpdateOwnProfileAsync(Guid id, string name, CancellationToken ct = default)
         {
             var rowsAffected = await _dbContext.UsersEntity
@@ -112,7 +119,6 @@ namespace DeviceLog.Infrastructure.Repositories
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(b => b.Name, name),
                     ct);
-
             return rowsAffected > 0;
         }
 

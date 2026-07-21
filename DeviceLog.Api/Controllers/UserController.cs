@@ -14,7 +14,7 @@ namespace DeviceLog.Api.Controllers
     /// Current authenticated user profile management.
     /// Allows users to view their profile, change password, and delete their own account.
     /// </summary>
-    [Route("api/users")]
+    [Route("api/user")]
     public class UserController : BaseApiController
     {
         private readonly IMediator _mediator;
@@ -110,6 +110,28 @@ namespace DeviceLog.Api.Controllers
         {
             var userId = await _securityService.GetCurrentUserIdAsync(ct);
             var command = new UpdateMyProfileCommand(userId, request.Name);
+            var result = await _mediator.Send(command, ct);
+            return ProcessResponse(result);
+        }
+
+        /// <summary>
+        /// Updates the polling interval for the current monitored my devices.
+        /// All devices belonging to the user will be pinged at this frequency.
+        /// </summary>
+        /// <param name="intervalSeconds">Polling interval in seconds (minimum 10).</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>User ID on success.</returns>
+        /// <response code="200">Polling interval updated successfully.</response>
+        /// <response code="400">Invalid interval value.</response>
+        /// <response code="401">User is not authenticated.</response>
+        [ProducesResponseType(typeof(BaseIdResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
+        [HttpPut("polling-interval")]
+        public async Task<IActionResult> UpdatePollingInterval([FromBody] int intervalSeconds, CancellationToken ct)
+        {
+            var userId = await _securityService.GetCurrentUserIdAsync(ct);
+            var command = new UpdateUserPollingIntervalCommand(userId, intervalSeconds);
             var result = await _mediator.Send(command, ct);
             return ProcessResponse(result);
         }

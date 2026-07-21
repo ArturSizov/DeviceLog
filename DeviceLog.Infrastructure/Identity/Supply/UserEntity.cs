@@ -10,5 +10,6 @@ namespace DeviceLog.Infrastructure.Identity.Supply
         public AppUser AppUser { get; set; } = null!;
         public ICollection<DeviceEntity> Devices { get; set; } = [];
         public bool IsDeleted { get; set; }
+        public int PollingIntervalSeconds { get; set; } = 30;
     }
 }

@@ -7,6 +7,7 @@ using DeviceLog.Application.Features.Queries.User;
 using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Contracts.Contracts.Request.AppUser;
 using DeviceLog.Contracts.Contracts.Request.Device;
+using DeviceLog.Contracts.Contracts.Request.User;
 using DeviceLog.Contracts.Contracts.Response;
 using DeviceLog.Contracts.Contracts.Response.AppUser;
 using DeviceLog.Contracts.Contracts.Response.Device;
@@ -24,18 +25,18 @@ namespace DeviceLog.Api.Controllers
     /// </summary>
     [Route("api/admin")] 
     [Authorize(Roles = "Admin")]
-    public class AdminManagementController : BaseApiController
+    public class AdminController : BaseApiController
     {
         private readonly IMediator _mediator;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IIdentityService _identityService;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="AdminManagementController"/> class.
+        /// Initializes a new instance of the <see cref="AdminController"/> class.
         /// </summary>
         /// <param name="logger">Structured logger for administrative action tracing.</param>
         /// <param name="mediator">CQRS mediator for command and query dispatch.</param>
-        public AdminManagementController(IMediator mediator, IUnitOfWork unitOfWork, IIdentityService identityService)
+        public AdminController(IMediator mediator, IUnitOfWork unitOfWork, IIdentityService identityService)
         {
             _mediator = mediator;
             _unitOfWork = unitOfWork;
@@ -368,6 +369,27 @@ namespace DeviceLog.Api.Controllers
                 return ProcessResponse(BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found"));
 
             var result = await _identityService.GeneratePasswordResetTokenAsync(userEntity.AppUserId);
+            return ProcessResponse(result);
+        }
+
+        /// <summary>
+        /// Updates the polling interval for the current user's monitored devices.
+        /// All devices belonging to the user will be pinged at this frequency.
+        /// </summary>
+        /// <param name="intervalSeconds">Polling interval in seconds (minimum 10).</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>User ID on success.</returns>
+        /// <response code="200">Polling interval updated successfully.</response>
+        /// <response code="400">Invalid interval value.</response>
+        /// <response code="401">User is not authenticated.</response>
+        [HttpPut("polling-interval/{userId:guid}")]
+        [ProducesResponseType(typeof(BaseIdResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> UpdatePollingInterval([FromRoute] Guid userId, [FromBody] int intervalSeconds, CancellationToken ct)
+        {
+            var command = new UpdateUserPollingIntervalCommand(userId, intervalSeconds);
+            var result = await _mediator.Send(command, ct);
             return ProcessResponse(result);
         }
     }

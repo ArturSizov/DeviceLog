@@ -10,5 +10,6 @@
         public bool IsMonitoringEnabled { get; set; }
         public required Guid? UserId { get; set; }
         public UserEntity User { get; set; } = null!;
+        public DateTimeOffset? LastSeen { get; set; }
     }
 }

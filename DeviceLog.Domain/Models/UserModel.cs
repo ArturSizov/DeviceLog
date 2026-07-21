@@ -6,5 +6,6 @@
         public string Name { get; set; } = null!;
         public bool IsDeleted { get; set;  }
         public Guid AppUserId { get; set; }
+        public int PollingIntervalSeconds { get; set; } = 30;
     }
 }
