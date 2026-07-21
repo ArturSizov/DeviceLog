@@ -6,6 +6,7 @@ using DeviceLog.Contracts.Contracts.Request.User;
 using DeviceLog.Contracts.Contracts.Response;
 using DeviceLog.Contracts.Contracts.Response.AppUser;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeviceLog.Api.Controllers
@@ -15,6 +16,7 @@ namespace DeviceLog.Api.Controllers
     /// Allows users to view their profile, change password, and delete their own account.
     /// </summary>
     [Route("api/user")]
+    [Authorize]
     public class UserController : BaseApiController
     {
         private readonly IMediator _mediator;

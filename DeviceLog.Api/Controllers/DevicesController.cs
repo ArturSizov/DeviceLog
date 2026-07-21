@@ -1,6 +1,5 @@
 ﻿using DeviceLog.Application.Features.Commands.Device;
 using DeviceLog.Application.Features.Queries.Device;
-using DeviceLog.Application.Features.Queries.User;
 using DeviceLog.Application.Interfaces.Services;
 using DeviceLog.Contracts.Contracts.Request.Device;
 using DeviceLog.Contracts.Contracts.Response;
@@ -15,6 +14,7 @@ namespace DeviceLog.Api.Controllers
     /// Manages network device infrastructure lifecycle operations and provisioning tasks.
     /// </summary>
     [Route("api/devices")]
+    [Authorize]
     public class DevicesController : BaseApiController
     {
         private readonly IMediator _mediator;
@@ -165,6 +165,7 @@ namespace DeviceLog.Api.Controllers
         /// <response code="200">Ping completed successfully.</response>
         /// <response code="400">Invalid IP address format.</response>
         [HttpGet("ping/{ip}")]
+        [AllowAnonymous]
         [ProducesResponseType(typeof(BaseResponse<DevicePingResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> PingDevice([FromRoute] string ip, CancellationToken ct)

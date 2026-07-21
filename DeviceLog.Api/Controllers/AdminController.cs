@@ -7,7 +7,6 @@ using DeviceLog.Application.Features.Queries.User;
 using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Contracts.Contracts.Request.AppUser;
 using DeviceLog.Contracts.Contracts.Request.Device;
-using DeviceLog.Contracts.Contracts.Request.User;
 using DeviceLog.Contracts.Contracts.Response;
 using DeviceLog.Contracts.Contracts.Response.AppUser;
 using DeviceLog.Contracts.Contracts.Response.Device;
