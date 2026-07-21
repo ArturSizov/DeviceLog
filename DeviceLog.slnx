@@ -3,6 +3,7 @@
     <File Path="docker-compose.yml" />
     <File Path="Dockerfile" />
   </Folder>
+  <Project Path="DeviceLog.Application.Tests/DeviceLog.Application.Tests.csproj" />
   <Project Path="DeviceLog.Application/DeviceLog.Application.csproj" />
   <Project Path="DeviceLog.Contracts/DeviceLog.Contracts.csproj" />
   <Project Path="DeviceLog.Domain/DeviceLog.Domain.csproj" />
