@@ -36,9 +36,8 @@ namespace DeviceLog.Application.Features.Handlers.AppUser
         {
             var userEntiry = await _unitOfWork.UsersRepository.GetByIdAsync(request.UserId, ct);
 
-            if(userEntiry == null)
-                if (userEntiry == null)
-                    return BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
+            if (userEntiry == null)
+                return BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
 
             return await _identityService.DeleteAccountAsync(userEntiry.AppUserId);
         }

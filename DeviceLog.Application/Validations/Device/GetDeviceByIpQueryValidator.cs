@@ -4,7 +4,7 @@ using FluentValidation;
 namespace DeviceLog.Application.Validations.Device
 {
     /// <summary>
-    /// Validates the <see cref="GetDeviceByIpQuery"/> for admin-level device lookup by IP.
+    /// Validates the <see cref="GetDeviceByIpQuery"/> for device lookup by IP.
     /// </summary>
     public class GetDeviceByIpQueryValidator : AbstractValidator<GetDeviceByIpQuery>
     {

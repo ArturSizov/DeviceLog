@@ -235,10 +235,16 @@ namespace DeviceLog.Infrastructure.Identity.Services
         public async Task<BaseResponse<string>> GeneratePasswordResetTokenAsync(Guid appUserId)
         {
             var user = await _userManager.FindByIdAsync(appUserId.ToString());
+
             if (user == null)
                 return BaseResponse<string>.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
 
+            if (await _userManager.IsLockedOutAsync(user))
+                return BaseResponse<string>.ValidationError("Email", ErrorCodes.AccountDeactivated,
+                    "Account is temporarily locked. Try again later.");
+
             var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+
             return BaseResponse<string>.Success(token);
         }
 
@@ -246,10 +252,21 @@ namespace DeviceLog.Infrastructure.Identity.Services
         public async Task<BaseIdResponse> ResetPasswordAsync(Guid appUserId, string token, string newPassword)
         {
             var user = await _userManager.FindByIdAsync(appUserId.ToString());
+
             if (user == null)
                 return BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
 
             var result = await _userManager.ResetPasswordAsync(user, token, newPassword);
+
+            if (!result.Succeeded)
+            {
+                await _userManager.AccessFailedAsync(user);
+
+                return BaseIdResponse.ValidationError("Token", ErrorCodes.ValidationFailed,
+                    "Invalid or expired reset token");
+            }
+
+            await _userManager.ResetAccessFailedCountAsync(user);
 
             return result.Succeeded
                 ? BaseIdResponse.Success(appUserId)

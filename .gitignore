@@ -118,6 +118,9 @@ ipch/
 *.vspx
 *.sap
 
+.env
+appsettings.*.local.json
+
 # Visual Studio Trace Files
 *.e2e
 

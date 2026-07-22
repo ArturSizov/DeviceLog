@@ -17,6 +17,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -24,6 +25,7 @@ using Npgsql;
 using ProSpace.Api.Infrastructure.OpenApi;
 using Scalar.AspNetCore;
 using System.Text;
+using System.Threading.RateLimiting;
 
 namespace DeviceLog.DeviceLog.Api
 {
@@ -59,12 +61,15 @@ namespace DeviceLog.DeviceLog.Api
             // IDENTITY SETUP (Clean API approach: Core only, no cookie authentication conflicts)
             builder.Services.AddIdentityCore<AppUser>(options =>
             {
+                //Token settings
+                options.Tokens.PasswordResetTokenProvider = TokenOptions.DefaultProvider;
+
                 // Password settings
-                options.Password.RequireDigit = false;
-                options.Password.RequireLowercase = false;
-                options.Password.RequireNonAlphanumeric = false;
-                options.Password.RequireUppercase = false;
-                options.Password.RequiredLength = 6;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireNonAlphanumeric = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequiredLength = 8;
                 options.Password.RequiredUniqueChars = 1;
 
                 // Lockout settings
@@ -98,11 +103,33 @@ namespace DeviceLog.DeviceLog.Api
                 {
                     ValidateIssuer = true,
                     ValidateAudience = true,
+                    ValidateIssuerSigningKey = true,
                     ValidAudience = builder.Configuration["JWT:ValidAudience"],
                     ValidIssuer = builder.Configuration["JWT:ValidIssuer"],
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(
-                        builder.Configuration["JWT:Secret"] ?? throw new Exception("JWT secret not found")))
+                    IssuerSigningKey = new SymmetricSecurityKey(
+                                Encoding.UTF8.GetBytes(builder.Configuration["JWT:Secret"]
+                                        ?? throw new Exception("JWT:Secret not found")))
                 };
+            });
+
+            //Set a time-limited token
+            builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+            {
+                options.TokenLifespan = TimeSpan.FromHours(1);
+            });
+
+            //Limitations for the ping service
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.AddFixedWindowLimiter("ping", config =>
+                {
+                    config.PermitLimit = 10;
+                    config.Window = TimeSpan.FromMinutes(1);
+                    config.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+                    config.QueueLimit = 0;
+                });
+
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             });
 
             // AUTHORIZATION SETUP
@@ -186,7 +213,22 @@ namespace DeviceLog.DeviceLog.Api
             app.UseRouting();
 
             // CORS execution order: AFTER Routing, BEFORE Auth
-            app.UseCors(c => c.AllowAnyHeader().AllowAnyOrigin().AllowAnyMethod());
+            if (app.Environment.IsDevelopment())
+            {
+                app.UseCors(c => c
+                    .WithOrigins("http://localhost:3000", "http://localhost:5173")
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials());
+            }
+            else
+            {
+                app.UseCors(c => c
+                    .WithOrigins("https://production-frontend.ru") //TODO
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials());
+            }
 
             app.UseAuthentication();
             app.UseAuthorization();

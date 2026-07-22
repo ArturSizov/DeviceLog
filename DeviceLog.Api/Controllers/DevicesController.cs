@@ -7,6 +7,7 @@ using DeviceLog.Contracts.Contracts.Response.Device;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace DeviceLog.Api.Controllers
 {
@@ -166,6 +167,7 @@ namespace DeviceLog.Api.Controllers
         /// <response code="400">Invalid IP address format.</response>
         [HttpGet("ping/{ip}")]
         [AllowAnonymous]
+        [EnableRateLimiting("ping")]
         [ProducesResponseType(typeof(BaseResponse<DevicePingResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> PingDevice([FromRoute] string ip, CancellationToken ct)
