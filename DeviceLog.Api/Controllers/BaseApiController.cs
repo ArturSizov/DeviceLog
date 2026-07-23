@@ -1,4 +1,5 @@
 ﻿using DeviceLog.Contracts.Contracts.Response;
+using DeviceLog.Contracts.Errors;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeviceLog.Api.Controllers
@@ -31,30 +32,13 @@ namespace DeviceLog.Api.Controllers
                 if (response.ValidationErrors is not null && response.ValidationErrors.Count > 0)
                     return BadRequest(response);
 
-
-                var errors = response.Errors ?? [];
-
-                // Security context validation: Missing or expired authentication token (HTTP 401)
-                if (errors.Any(err => err.Contains("Unauthorized", StringComparison.OrdinalIgnoreCase)))
-                    return Unauthorized(BaseResponse.Failure(errors));
-
-
-                // Security context validation: Legal identity present but lacks permissions for this asset (HTTP 403)
-                if (errors.Any(err => err.Contains("Forbidden", StringComparison.OrdinalIgnoreCase) ||
-                                      err.Contains("Access denied", StringComparison.OrdinalIgnoreCase)))
+                return response.ErrorCode switch
                 {
-                    return Forbid(); // Note: ASP.NET Core Forbid() requires configured Authentication schemes to serialize JSON
-                    // Alternative safe fallback: return StatusCode(StatusCodes.Status403Forbidden, BaseResponse.Failure(errors));
-                }
-
-                // Scan the text error collection to evaluate if a resource lookup failure occurred (HTTP 404)
-                bool isNotFound = errors.Any(err => err.Contains("Not found", StringComparison.OrdinalIgnoreCase));
-
-                if (isNotFound)
-                    return NotFound(BaseResponse.Failure(errors));
-
-                // General fallback for unmapped domain logic operations business rules (HTTP 400)
-                return BadRequest(BaseResponse.Failure(errors));
+                    ErrorCodes.Unauthorized => Unauthorized(response),
+                    ErrorCodes.Forbidden => StatusCode(StatusCodes.Status403Forbidden, response),
+                    ErrorCodes.NotFound => StatusCode(StatusCodes.Status404NotFound, response),
+                    _ => BadRequest(response)
+                };
             }
 
             // Return the populated generic response payload structure inside a standard 200 OK block
@@ -76,25 +60,13 @@ namespace DeviceLog.Api.Controllers
                 if (response.ValidationErrors is not null && response.ValidationErrors.Count > 0)
                     return BadRequest(response);
 
-
-                var errors = response.Errors ?? [];
-
-                if (errors.Any(err => err.Contains("Unauthorized", StringComparison.OrdinalIgnoreCase)))
-                    return Unauthorized(BaseResponse.Failure(errors));
-
-
-                if (errors.Any(err => err.Contains("Forbidden", StringComparison.OrdinalIgnoreCase) ||
-                                      err.Contains("Access denied", StringComparison.OrdinalIgnoreCase)))
+                return response.ErrorCode switch
                 {
-                    return StatusCode(StatusCodes.Status403Forbidden, BaseResponse.Failure(errors));
-                }
-
-                bool isNotFound = errors.Any(err => err.Contains("Not found", StringComparison.OrdinalIgnoreCase));
-
-                if (isNotFound)
-                    return NotFound(BaseResponse.Failure(errors));
-
-                return BadRequest(BaseResponse.Failure(errors));
+                    ErrorCodes.Unauthorized => Unauthorized(response),
+                    ErrorCodes.Forbidden => StatusCode(StatusCodes.Status403Forbidden, response),
+                    ErrorCodes.NotFound => StatusCode(StatusCodes.Status404NotFound, response),
+                    _ => BadRequest(response)
+                };
             }
 
             // Deliver the successful transactional completion model mapping containing only the asset tracker identifier

@@ -30,6 +30,12 @@ namespace DeviceLog.Contracts.Contracts.Response
         public bool IsSuccess { get; init; }
 
         /// <summary>
+        /// Code error
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ErrorCode { get; init; }
+
+        /// <summary>
         /// General error messages. Omitted from JSON if null or empty.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -14,6 +14,8 @@
         public const string PasswordMismatch = "AUTH-005";
         public const string TokenExpired = "AUTH-006";
         public const string Unauthorized = "AUTH-007";
+        public const string Forbidden = "AUTH-008";
+        public const string NotFound = "AUTH-009";
 
         // User
         public const string UserNotFound = "USER-001";
