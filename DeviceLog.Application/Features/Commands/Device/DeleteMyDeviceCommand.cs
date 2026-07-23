@@ -4,8 +4,10 @@ using MediatR;
 namespace DeviceLog.Application.Features.Commands.Device
 {
     /// <summary>
-    /// Command contract for deleting an existing my network device by its identifier.
-    /// Returns a standard <see cref="BaseIdResponse"/> containing the deleted record tracker.
+    /// Command to delete a device owned by the current authenticated user.
+    /// Ownership is verified in the handler.
     /// </summary>
+    /// <param name="DeviceId">Device GUID to delete.</param>
+    /// <param name="UserId">Current user's domain ID, taken from the JWT token.</param>
     public record DeleteMyDeviceCommand(Guid DeviceId, Guid UserId) : IRequest<BaseIdResponse>;
 }

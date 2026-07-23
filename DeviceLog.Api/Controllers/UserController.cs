@@ -44,13 +44,14 @@ namespace DeviceLog.Api.Controllers
         /// <response code="401">User is not authenticated or token has expired.</response>
         /// <response code="404">Profile not found for the authenticated user.</response>
         [HttpGet("profile")]
-        [ProducesResponseType(typeof(BaseResponse<UserProfileResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BaseResponse<MyProfileResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetProfile(CancellationToken ct)
         {
             var userId = await _securityService.GetCurrentUserIdAsync(ct);
             var result = await _mediator.Send(new GetUserProfileQuery(userId), ct);
+
             return ProcessResponse(result);
         }
 

@@ -33,10 +33,7 @@ namespace DeviceLog.Infrastructure
         /// <inheritdoc/>
         public async Task<bool> CompleteAsync(CancellationToken cancellation = default)
         {
-            if (!_dataContext.ChangeTracker.HasChanges())
-                return true;
-
-            return await _dataContext.SaveChangesAsync(cancellation) > 0;
+            return await _dataContext.SaveChangesAsync(cancellation) >= 0;
         }
     }
 }

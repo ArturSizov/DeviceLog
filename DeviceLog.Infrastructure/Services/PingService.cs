@@ -1,4 +1,5 @@
 ﻿using DeviceLog.Application.Common.Interfaces;
+using System.Net;
 using System.Net.NetworkInformation;
 
 namespace DeviceLog.Infrastructure.Services
@@ -30,7 +31,14 @@ namespace DeviceLog.Infrastructure.Services
             {
                 using var ping = new Ping();
                 var reply = await ping.SendPingAsync(ip, 1000);
+
+                ct.ThrowIfCancellationRequested();
+
                 return (reply.Status == IPStatus.Success, reply.Status == IPStatus.Success ? reply.RoundtripTime : null);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
             }
             catch
             {

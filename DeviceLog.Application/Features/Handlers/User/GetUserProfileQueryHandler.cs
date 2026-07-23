@@ -50,7 +50,7 @@ namespace DeviceLog.Application.Features.Handlers.User
                 Name = user.Name,
                 Email = email.Data ?? string.Empty,
                 DeviceCount = devices.Count(),
-                CreatedAt = DateTimeOffset.UtcNow
+                CreatedAt = user.CreatedAt
             });
         }
     }

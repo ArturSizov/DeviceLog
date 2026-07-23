@@ -1,4 +1,6 @@
-﻿using DeviceLog.Contracts.Contracts.Response.Device;
+﻿using DeviceLog.Contracts.Contracts.Response;
+using DeviceLog.Contracts.Contracts.Response.AppUser;
+using DeviceLog.Contracts.Contracts.Response.Device;
 using DeviceLog.Domain.Models;
 
 namespace DeviceLog.Application.Mappers;

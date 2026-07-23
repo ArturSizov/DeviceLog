@@ -32,7 +32,7 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseResponse<LoginResponse>> LoginAsync(string email, string password)
+        public async Task<BaseResponse<LoginResponse>> LoginAsync(string email, string password, CancellationToken ct = default)
         {
             var user = await _userManager.FindByEmailAsync(email);
 
@@ -59,7 +59,7 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> CreateAccountAsync(string email, string password, string name, string role = "User")
+        public async Task<BaseIdResponse> CreateAccountAsync(string email, string password, string name, string role = "User", CancellationToken ct = default)
         {
             if (!await _roleManager.RoleExistsAsync(role))
                 return BaseIdResponse.ValidationError("Role", ErrorCodes.RoleNotFound, $"Role '{role}' does not exist");
@@ -98,7 +98,7 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> CheckPasswordAsync(string email, string password)
+        public async Task<BaseIdResponse> CheckPasswordAsync(string email, string password, CancellationToken ct = default)
         {
             var user = await _userManager.FindByEmailAsync(email);
 
@@ -113,7 +113,7 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseResponse<IList<string>>> GetUserRolesAsync(Guid userId)
+        public async Task<BaseResponse<IList<string>>> GetUserRolesAsync(Guid userId, CancellationToken ct = default)
         {
             var user = await _userManager.FindByIdAsync(userId.ToString());
 
@@ -125,7 +125,7 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> DeleteAccountAsync(Guid userId)
+        public async Task<BaseIdResponse> DeleteAccountAsync(Guid userId, CancellationToken ct = default)
         {
             var user = await _userManager.Users
                  .Include(u => u.UserEntity)
@@ -149,26 +149,30 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> BlockAccountAsync(Guid appUserId)
+        public async Task<BaseIdResponse> BlockAccountAsync(Guid appUserId, CancellationToken ct = default)
         {
             var user = await _userManager.Users
                 .Include(u => u.UserEntity)
                 .FirstOrDefaultAsync(u => u.Id == appUserId);
 
             if (user == null)
-                return BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
+                return BaseIdResponse.ValidationError("AppUserId", ErrorCodes.UserNotFound, "User not found");
 
             await _userManager.SetLockoutEnabledAsync(user, true);
             await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
 
             user.UserEntity?.IsDeleted = true;
 
-            await _userManager.UpdateAsync(user);
-            return BaseIdResponse.Success(appUserId);
+            var result = await _userManager.UpdateAsync(user);
+
+            return result.Succeeded
+               ? BaseIdResponse.Success(appUserId)
+               : BaseIdResponse.ValidationError("AppUserId", ErrorCodes.ValidationFailed,
+                   result.Errors.First().Description);
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> UnblockAccountAsync(Guid appUserId)
+        public async Task<BaseIdResponse> UnblockAccountAsync(Guid appUserId, CancellationToken ct = default)
         {
             var user = await _userManager.Users
                 .Include(u => u.UserEntity)
@@ -181,12 +185,16 @@ namespace DeviceLog.Infrastructure.Identity.Services
 
             user.UserEntity?.IsDeleted = false;
 
-            await _userManager.UpdateAsync(user);
-            return BaseIdResponse.Success(appUserId);
+            var result = await _userManager.UpdateAsync(user);
+
+            return result.Succeeded
+               ? BaseIdResponse.Success(appUserId)
+               : BaseIdResponse.ValidationError("AppUserId", ErrorCodes.ValidationFailed,
+                   result.Errors.First().Description);
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> ChangePasswordAsync(Guid appUSerId, string currentPassword, string newPassword)
+        public async Task<BaseIdResponse> ChangePasswordAsync(Guid appUSerId, string currentPassword, string newPassword, CancellationToken ct = default)
         {
             var user = await _userManager.FindByIdAsync(appUSerId.ToString());
 
@@ -202,7 +210,7 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> EmailExistsAsync(string email)
+        public async Task<BaseIdResponse> EmailExistsAsync(string email, CancellationToken ct = default)
         {
             var user = await _userManager.FindByEmailAsync(email);
 
@@ -212,7 +220,7 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> FindIdByEmailAsync(string email)
+        public async Task<BaseIdResponse> FindIdByEmailAsync(string email, CancellationToken ct = default)
         {
             var user = await _userManager.FindByEmailAsync(email);
 
@@ -222,7 +230,7 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseResponse<string>> GetEmailByAppUserIdAsync(Guid appUserId)
+        public async Task<BaseResponse<string>> GetEmailByAppUserIdAsync(Guid appUserId, CancellationToken ct = default)
         {
             var user = await _userManager.FindByIdAsync(appUserId.ToString());
 
@@ -232,7 +240,20 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseResponse<string>> GeneratePasswordResetTokenAsync(Guid appUserId)
+        public async Task<Dictionary<Guid, string>> GetEmailsByAppUserIdsBatchAsync(IEnumerable<Guid> appUserIds, CancellationToken ct = default)
+        {
+            var ids = appUserIds.Select(id => id.ToString()).ToList();
+
+            var users = await _userManager.Users
+                .Where(u => ids.Contains(u.Id.ToString()))
+                .Select(u => new { u.Id, u.Email })
+                .ToListAsync();
+
+            return users.ToDictionary(u => Guid.Parse(u.Id.ToString()), u => u.Email ?? string.Empty);
+        }
+
+        /// <inheritdoc/>
+        public async Task<BaseResponse<string>> GeneratePasswordResetTokenAsync(Guid appUserId, CancellationToken ct = default)
         {
             var user = await _userManager.FindByIdAsync(appUserId.ToString());
 
@@ -249,7 +270,7 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> ResetPasswordAsync(Guid appUserId, string token, string newPassword)
+        public async Task<BaseIdResponse> ResetPasswordAsync(Guid appUserId, string token, string newPassword, CancellationToken ct = default)
         {
             var user = await _userManager.FindByIdAsync(appUserId.ToString());
 
@@ -274,7 +295,7 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> GeneratePasswordResetTokenByEmailAsync(string email)
+        public async Task<BaseIdResponse> GeneratePasswordResetTokenByEmailAsync(string email, CancellationToken ct = default)
         {
             var user = await _userManager.FindByEmailAsync(email);
             if (user == null)
@@ -288,7 +309,7 @@ namespace DeviceLog.Infrastructure.Identity.Services
         }
 
         /// <inheritdoc/>
-        public async Task<BaseIdResponse> ResetPasswordByEmailAsync(string email, string token, string newPassword)
+        public async Task<BaseIdResponse> ResetPasswordByEmailAsync(string email, string token, string newPassword, CancellationToken ct = default)
         {
             var user = await _userManager.FindByEmailAsync(email);
             if (user == null)

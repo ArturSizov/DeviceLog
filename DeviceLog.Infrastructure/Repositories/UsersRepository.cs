@@ -1,5 +1,6 @@
 ﻿using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Application.Mapping;
+using DeviceLog.Contracts.DTO.Device;
 using DeviceLog.Domain.Models;
 using DeviceLog.Infrastructure.Identity.Supply;
 using Microsoft.EntityFrameworkCore;
@@ -136,6 +137,31 @@ namespace DeviceLog.Infrastructure.Repositories
             return await _dbContext.UsersEntity
                         .AnyAsync(u => u.AppUserId == appUserId,
                         ct);
+        }
+
+        /// <inheritdoc/>
+        public async Task<(IEnumerable<UserWithDevicesCountDto> Users, int TotalCount)> GetUsersPaginatedAsync(int page, int pageSize, CancellationToken ct = default)
+        {
+            var query = _dbContext.UsersEntity
+                .AsNoTracking()
+                .Select(u => new UserWithDevicesCountDto
+                {
+                    Id = u.Id,
+                    Name = u.Name,
+                    AppUserId = u.AppUserId,
+                    IsDeleted = u.IsDeleted,
+                    DeviceCount = u.Devices.Count,
+                    CreatedAt = u.CreatedAt
+                });
+
+            var totalCount = await query.CountAsync(ct);
+
+            var users = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (users, totalCount);
         }
     }
 }

@@ -20,7 +20,8 @@ namespace DeviceLog.Application.Mapping
             Id = model.Id,
             Name = model.Name,
             AppUserId = model.AppUserId,
-            PollingIntervalSeconds = model.PollingIntervalSeconds
+            PollingIntervalSeconds = model.PollingIntervalSeconds,
+            CreatedAt = model.CreatedAt
         };
 
         /// <summary>
@@ -34,7 +35,9 @@ namespace DeviceLog.Application.Mapping
             Id = entity.Id,
             Name = entity.Name,
             AppUserId = entity.AppUserId,
-            PollingIntervalSeconds = entity.PollingIntervalSeconds
+            PollingIntervalSeconds = entity.PollingIntervalSeconds,
+            DeviceCount = entity.Devices.Count,
+            CreatedAt = entity.CreatedAt
         };
     }
 }

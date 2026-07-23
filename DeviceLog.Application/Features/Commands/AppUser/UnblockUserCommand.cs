@@ -5,9 +5,10 @@ namespace DeviceLog.Application.Features.Commands.AppUser
 {
     /// <summary>
     /// Command to restore access for a previously blocked user account.
-    /// Clears lockout and reactivates domain profile.
+    /// Clears the lockout period and reactivates the domain profile.
+    /// Admin only.
     /// </summary>
-    /// <param name="UserId">Unique identifier of the target user.</param>
+    /// <param name="UserId">Domain user GUID to unblock.</param>
     public record UnblockUserCommand(Guid UserId) : IRequest<BaseIdResponse>;
 
 }

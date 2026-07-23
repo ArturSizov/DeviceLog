@@ -3,6 +3,7 @@ using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Application.Mappers;
 using DeviceLog.Contracts.Contracts.Response;
 using DeviceLog.Contracts.Contracts.Response.Device;
+using DeviceLog.Contracts.Errors;
 using MediatR;
 
 namespace DeviceLog.Application.Features.Handlers.Device
@@ -28,7 +29,10 @@ namespace DeviceLog.Application.Features.Handlers.Device
         /// <returns>Collection of devices with owner details.</returns>
         public async Task<BaseResponse<IEnumerable<DeviceResponse>>> Handle(GetDevicesQuery request, CancellationToken ct)
         {
-            var devices = await _unitOfWork.DevicesRepository.GetByUserIdAsync(request.UserId!.Value, ct);
+            if(request.UserId == null)
+                return BaseResponse<IEnumerable<DeviceResponse>>.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found");
+
+            var devices = await _unitOfWork.DevicesRepository.GetByUserIdAsync(request.UserId.Value, ct);
 
             var result = devices.Select(d => d.ToResponse());
 

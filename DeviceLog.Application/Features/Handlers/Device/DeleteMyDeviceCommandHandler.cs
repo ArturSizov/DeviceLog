@@ -15,7 +15,7 @@ namespace DeviceLog.Application.Features.Handlers.Device
         private readonly IUnitOfWork _unitOfWork;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="DeleteDeviceCommandHandler"/> class.
+        /// Initializes a new instance of the <see cref="DeleteMyDeviceCommandHandler"/> class.
         /// </summary>
         public DeleteMyDeviceCommandHandler(IUnitOfWork unitOfWork)
         {
@@ -37,6 +37,9 @@ namespace DeviceLog.Application.Features.Handlers.Device
                 return BaseIdResponse.ValidationError("Device", ErrorCodes.DeviceNotFound, "Device not found");
 
             await _unitOfWork.DevicesRepository.DeleteAsync(request.DeviceId, ct);
+
+            if (!await _unitOfWork.CompleteAsync(ct))
+                return BaseIdResponse.Failure("Failed to delete device to the database");
 
             return BaseIdResponse.Success(request.DeviceId);
         }

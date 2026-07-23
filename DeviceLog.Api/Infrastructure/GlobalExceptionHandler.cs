@@ -56,6 +56,11 @@ namespace DeviceLog.Api.Infrastructure
                     BaseResponse.Failure(notFoundEx.Message)
                 ),
 
+                OperationCanceledException => (
+                    StatusCodes.Status499ClientClosedRequest,
+                    null
+                ),
+
                 // Everything else
                 _ => (
                     StatusCodes.Status500InternalServerError,

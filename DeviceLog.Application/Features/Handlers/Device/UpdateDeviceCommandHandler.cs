@@ -15,7 +15,7 @@ namespace DeviceLog.Application.Features.Handlers.Device
         private readonly IUnitOfWork _unitOfWork;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="DeleteDeviceCommandHandler"/> class.
+        /// Initializes a new instance of the <see cref="UpdateDeviceCommandHandler"/> class.
         /// </summary>
         public UpdateDeviceCommandHandler(IUnitOfWork unitOfWork)
         {

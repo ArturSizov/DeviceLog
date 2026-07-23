@@ -1,5 +1,6 @@
 ﻿using DeviceLog.Application.Common.Interfaces;
 using DeviceLog.Application.Interfaces.Repositories;
+using DeviceLog.Infrastructure.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -72,6 +73,8 @@ namespace DeviceLog.Infrastructure.Services
                     _logger.LogDebug("Device {Ip} is online", device.Ip);
                 else
                     _logger.LogWarning("Device {Ip} is offline", device.Ip);
+
+                DevicePollingHealthCheck.MarkSuccess();
             }
         }
     }

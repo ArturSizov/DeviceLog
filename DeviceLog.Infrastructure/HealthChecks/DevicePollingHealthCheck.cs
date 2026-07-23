@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Diagnostics.HealthChecks;
+
 namespace DeviceLog.Infrastructure.HealthChecks
 {
     public class DevicePollingHealthCheck : IHealthCheck

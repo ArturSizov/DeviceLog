@@ -11,5 +11,6 @@ namespace DeviceLog.Infrastructure.Identity.Supply
         public ICollection<DeviceEntity> Devices { get; set; } = [];
         public bool IsDeleted { get; set; }
         public int PollingIntervalSeconds { get; set; } = 30;
+        public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     }
 }

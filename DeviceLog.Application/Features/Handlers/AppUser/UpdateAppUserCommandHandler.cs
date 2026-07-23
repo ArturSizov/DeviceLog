@@ -15,7 +15,7 @@ namespace DeviceLog.Application.Features.Handlers.AppUser
         private readonly IUnitOfWork _unitOfWork;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="UpdateMyProfileCommandHandler"/> class.
+        /// Initializes a new instance of the <see cref="UpdateAppUserCommandHandler"/> class.
         /// </summary>
         /// <param name="unitOfWork">The centralized transaction unit managing underlying infrastructure repositories.</param>
         public UpdateAppUserCommandHandler(IUnitOfWork unitOfWork)

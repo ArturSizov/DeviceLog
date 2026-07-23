@@ -36,4 +36,8 @@ COPY --from=publish /app/publish .
 # Install Kerberos library for PostgreSQL authentication
 RUN apt-get update && apt-get install -y libgssapi-krb5-2 && rm -rf /var/lib/apt/lists/*
 
+# Create non-root user for security
+RUN useradd -m -s /bin/bash appuser && chown -R appuser:appuser /app
+USER appuser
+
 ENTRYPOINT ["dotnet", "DeviceLog.Api.dll"]

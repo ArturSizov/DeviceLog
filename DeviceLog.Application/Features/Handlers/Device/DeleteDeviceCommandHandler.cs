@@ -35,6 +35,9 @@ namespace DeviceLog.Application.Features.Handlers.Device
 
             await _unitOfWork.DevicesRepository.DeleteAsync(request.DeviceId, ct);
 
+            if (!await _unitOfWork.CompleteAsync(ct))
+                return BaseIdResponse.Failure("Failed to delete device to the database");
+
             return BaseIdResponse.Success(request.DeviceId);
         }
     }

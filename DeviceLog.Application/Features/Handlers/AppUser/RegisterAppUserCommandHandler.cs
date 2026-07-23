@@ -14,7 +14,7 @@ namespace DeviceLog.Application.Features.Handlers.AppUser
         private readonly IIdentityService _identityService;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="RegisterUserCommandHandler"/> class.
+        /// Initializes a new instance of the <see cref="RegisterAppUserCommandHandler"/> class.
         /// </summary>
         /// <param name="identityService">Identity service for account creation operations.</param>
         public RegisterAppUserCommandHandler(IIdentityService identityService)

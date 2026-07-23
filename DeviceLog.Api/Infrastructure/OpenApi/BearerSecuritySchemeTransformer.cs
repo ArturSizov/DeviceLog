@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
-namespace ProSpace.Api.Infrastructure.OpenApi;
+namespace DeviceLog.Api.Infrastructure.OpenApi;
 
 /// <summary>
 /// Configure OpenAPI documentation to support global JWT Bearer authentication in .NET 10.

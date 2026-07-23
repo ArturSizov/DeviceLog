@@ -8,7 +8,7 @@
         public string? Location { get; set; }
         public bool IsOnline { get; set; }
         public bool IsMonitoringEnabled { get; set; }
-        public required Guid? UserId { get; set; }
+        public Guid? UserId { get; set; }
         public UserEntity User { get; set; } = null!;
         public DateTimeOffset? LastSeen { get; set; }
     }

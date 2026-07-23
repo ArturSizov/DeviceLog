@@ -1,6 +1,7 @@
 ﻿using DeviceLog.Application.Common.Interfaces;
 using DeviceLog.Application.Features.Queries.AppUser;
 using DeviceLog.Application.Interfaces.Repositories;
+using DeviceLog.Application.Mappers;
 using DeviceLog.Contracts.Contracts.Response;
 using DeviceLog.Contracts.Contracts.Response.AppUser;
 using DeviceLog.Contracts.Contracts.Response.Device;
@@ -12,7 +13,7 @@ namespace DeviceLog.Application.Features.Handlers.AppUser
 
     /// Handles retrieval of all registered users for the admin panel.
     /// </summary>
-    public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, BaseResponse<IEnumerable<UserProfileResponse>>>
+    public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, BaseResponse<PaginatedUsersResponse>>
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IIdentityService _identityService;
@@ -34,28 +35,31 @@ namespace DeviceLog.Application.Features.Handlers.AppUser
         /// <param name="request">Empty query.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>Collection of user profiles.</returns>
-        public async Task<BaseResponse<IEnumerable<UserProfileResponse>>> Handle(GetUsersQuery request, CancellationToken ct)
+        public async Task<BaseResponse<PaginatedUsersResponse>> Handle(GetUsersQuery request, CancellationToken ct)
         {
-            var users = await _unitOfWork.UsersRepository.ReadAllAsync(ct);
-            var result = new List<UserProfileResponse>();
+            var (users, totalCount) = await _unitOfWork.UsersRepository.GetUsersPaginatedAsync(request.Page, request.PageSize, ct);
 
-            foreach (var user in users)
+            var emails = await _identityService.GetEmailsByAppUserIdsBatchAsync(users.Select(u => u.AppUserId), ct);
+
+            var result = users.Select(u => new UserProfileResponse
             {
-                var email = await _identityService.GetEmailByAppUserIdAsync(user.AppUserId);
-                var devices = await _unitOfWork.DevicesRepository.GetByUserIdAsync(user.Id, ct);
+                Id = u.Id,
+                Name = u.Name,
+                Email = emails.GetValueOrDefault(u.AppUserId, string.Empty),
+                DeviceCount = u.DeviceCount,
+                CreatedAt = u.CreatedAt,
+                IsBlocked = u.IsDeleted
+            });
 
-                result.Add(new UserProfileResponse
-                {
-                    Id = user.Id,
-                    Name = user.Name,
-                    Email = email.Data ?? string.Empty,
-                    DeviceCount = devices.Count(),
-                    CreatedAt = DateTimeOffset.UtcNow,
-                    IsBlocked = user.IsDeleted
-                });
-            }
+            var response = new PaginatedUsersResponse
+            {
+                Items = result,
+                TotalCount = totalCount,
+                Page = request.Page,
+                PageSize = request.PageSize
+            };
 
-            return BaseResponse<IEnumerable<UserProfileResponse>>.Success(result);
+            return BaseResponse<PaginatedUsersResponse>.Success(response);
         }
     }
 }

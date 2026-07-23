@@ -1,14 +1,15 @@
-﻿using DeviceLog.Contracts.Contracts.Response;
+﻿using DeviceLog.Application.Common.Interfaces;
+using DeviceLog.Contracts.Contracts.Response;
 using MediatR;
 
 namespace DeviceLog.Application.Features.Commands.User
 {
-    // <summary>
-    /// Represents a command contract initialized to request user authentication sequences.
-    /// Encapsulates the credentials required to verify corporate identity parameters and issue secure access payloads.
+    /// <summary>
+    /// Command to authenticate a user by email and password.
+    /// Implements <see cref="IContainsPassword"/> to prevent logging of sensitive data.
     /// </summary>
-    /// <param name="Email">The unique email communication address registered to the targeting identity entity.</param>
-    /// <param name="Password">The plain-text raw cryptographic password sequence provided for downstream verification signatures.</param>
-    public record LoginUserCommand(string Email, string Password) : IRequest<BaseResponse<LoginResponse>>;
+    /// <param name="Email">Registered email address.</param>
+    /// <param name="Password">Account password.</param>
+    public record LoginUserCommand(string Email, string Password) : IRequest<BaseResponse<LoginResponse>>, IContainsPassword;
 }
 

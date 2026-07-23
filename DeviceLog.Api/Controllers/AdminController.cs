@@ -180,30 +180,30 @@ namespace DeviceLog.Api.Controllers
         /// <response code="401">User is not authenticated or token has expired.</response>
         /// <response code="404">No users found.</response>
         [HttpGet("users")]
-        [ProducesResponseType(typeof(BaseResponse<IList<UserProfileResponse>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BaseResponse<PaginatedUsersResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetAllUsers(CancellationToken ct)
+        public async Task<IActionResult> GetAllUsers([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
         {
-            var users = await _mediator.Send(new GetUsersQuery(), ct);
-            return ProcessResponse(users);
+            var result = await _mediator.Send(new GetUsersQuery(page, pageSize), ct);
+            return ProcessResponse(result);
         }
-        
+
         /// <summary>
         /// Updates a user's profile details. Restricted to administrators only.
         /// </summary>
-        /// <param name="id">User unique identifier.</param>
+        /// <param name="userId">User unique identifier.</param>
         /// <param name="request">Updated user profile data.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>Updated user ID on success.</returns>
         /// <response code="200">User updated successfully.</response>
         /// <response code="400">Validation failed or user not found.</response>
         /// <response code="401">User is not authenticated.</response>
+        /// <response code="403">The user does not have access rights.</response>
         [HttpPut("{userId:guid}")]
         [ProducesResponseType(typeof(BaseIdResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> UpdateUser([FromRoute] Guid userId, [FromBody] UpdateAppUserRequest request, CancellationToken ct)
         {
             var command = new UpdateAppUserCommand(userId, request.Name, request.AppUserId, request.IsDeleted);
@@ -280,7 +280,7 @@ namespace DeviceLog.Api.Controllers
         /// <response code="401">User is not authenticated or token has expired.</response>
         /// <response code="404">No devices found.</response>
         [HttpGet("devices")]
-        [ProducesResponseType(typeof(BaseResponse<IList<DeviceResponse>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BaseResponse<IList<PaginatedDevicesResponse>>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(BaseResponse), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetDevices(CancellationToken ct)

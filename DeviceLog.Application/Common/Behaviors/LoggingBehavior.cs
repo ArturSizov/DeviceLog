@@ -1,4 +1,5 @@
-﻿using MediatR;
+﻿using DeviceLog.Application.Common.Interfaces;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 using System.Text.Json;
@@ -27,48 +28,36 @@ namespace DeviceLog.Application.Common.Behaviors
         /// <summary>
         /// Pipelines the execution flow to automatically wrap business handers with logging traces.
         /// </summary>
-        public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
+        public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken ct)
         {
             var requestName = typeof(TRequest).Name;
 
-            // Serialize request payload to JSON for diagnostic trace safety (avoid logs configuration leak)
-            var requestJson = JsonSerializer.Serialize(request);
+            if (request is IContainsPassword)
+                _logger.LogInformation("Executing {RequestName} (password hidden)", requestName);
+            else
+                _logger.LogInformation("Executing {RequestName}: {@Request}", requestName, request);
 
-            _logger.LogInformation("Handling MediatR Action: {RequestName}. Payload data: {RequestJson}", requestName, requestJson);
-
-            // Start system performance internal stopwatch metrics profiling
             var stopwatch = Stopwatch.StartNew();
 
-            TResponse response;
             try
             {
-                // Move execution forward to the actual target Handler (e.g., CreateDeviceHandler)
-                response = await next();
+                var response = await next(ct);
+                return response;
             }
             catch (Exception ex)
             {
-                // Log infrastructure execution faults before bubbling the exception up to GlobalExceptionHandler
-                _logger.LogError(ex, "MediatR Action {RequestName} failed with an unhandled domain exception.", requestName);
+                _logger.LogError(ex, "{RequestName} failed", requestName);
                 throw;
             }
             finally
             {
                 stopwatch.Stop();
-            }
 
-            // Profile slow running database/network execution inquiries warnings thresholds
-            if (stopwatch.ElapsedMilliseconds > 500)
-            {
-                _logger.LogWarning("Performance Alert: MediatR Action {RequestName} took {Elapsed}ms to finish execution loop.",
-                    requestName, stopwatch.ElapsedMilliseconds);
+                if (stopwatch.ElapsedMilliseconds > 500)
+                    _logger.LogWarning("{RequestName} took {Elapsed}ms", requestName, stopwatch.ElapsedMilliseconds);
+                else
+                    _logger.LogInformation("{RequestName} completed in {Elapsed}ms", requestName, stopwatch.ElapsedMilliseconds);
             }
-            else
-            {
-                _logger.LogInformation("Successfully completed MediatR Action: {RequestName} in {Elapsed}ms.",
-                    requestName, stopwatch.ElapsedMilliseconds);
-            }
-
-            return response;
         }
     }
 }

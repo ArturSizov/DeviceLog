@@ -1,4 +1,5 @@
-﻿using DeviceLog.Domain.Models;
+﻿using DeviceLog.Contracts.DTO.Device;
+using DeviceLog.Domain.Models;
 
 namespace DeviceLog.Application.Interfaces.Repositories
 {
@@ -121,5 +122,26 @@ namespace DeviceLog.Application.Interfaces.Repositories
         /// <returns>Collection of monitored devices with their User property populated.</returns>
         Task<IEnumerable<DeviceModel>> GetMonitoredDevicesWithUserAsync(CancellationToken ct = default);
 
+        /// <summary>
+        /// Retrieves all users with their email and device count in a single query.
+        /// /// <param name="ct">Cancellation token.</param>
+        /// </summary>
+        Task<IEnumerable<UserWithDevicesCountDto>> GetUsersWithDeviceCountAsync(CancellationToken ct = default);
+
+        /// <summary>
+        /// Retrieves a paginated list of all devices with their owner information eagerly loaded.
+        /// Intended for admin dashboards where device ownership must be displayed.
+        /// </summary>
+        /// <param name="page">Page number, starting from 1.</param>
+        /// <param name="pageSize">Number of devices per page. Recommended max: 100.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// A tuple containing:
+        /// <list type="bullet">
+        /// <item><description><c>Devices</c> — collection of device domain models with User navigation populated.</description></item>
+        /// <item><description><c>TotalCount</c> — total number of devices in the system, used for pagination metadata.</description></item>
+        /// </list>
+        /// </returns>
+        Task<(IEnumerable<DeviceModel> Devices, int TotalCount)> GetDevicesPaginatedAsync(int page, int pageSize, CancellationToken ct = default);
     }
 }

@@ -1,4 +1,5 @@
-﻿using DeviceLog.Contracts.Contracts.Response;
+﻿using DeviceLog.Application.Common.Interfaces;
+using DeviceLog.Contracts.Contracts.Response;
 using MediatR;
 
 namespace DeviceLog.Application.Features.Commands.AppUser
@@ -9,7 +10,7 @@ namespace DeviceLog.Application.Features.Commands.AppUser
     /// <param name="Email">User email for authentication.</param>
     /// <param name="Password">User password.</param>
     /// <param name="Name">Display name.</param>
-    public record RegisterAppUserCommand(string Email, string Password, string Name) : IRequest<BaseIdResponse>
+    public record RegisterAppUserCommand(string Email, string Password, string Name) : IRequest<BaseIdResponse>, IContainsPassword
     {
         /// <summary>
         /// Security role to assign. Default: "User". Admin can set to "Admin".

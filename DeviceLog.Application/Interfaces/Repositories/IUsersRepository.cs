@@ -1,4 +1,5 @@
-﻿using DeviceLog.Domain.Models;
+﻿using DeviceLog.Contracts.DTO.Device;
+using DeviceLog.Domain.Models;
 
 namespace DeviceLog.Application.Interfaces.Repositories
 {
@@ -123,5 +124,21 @@ namespace DeviceLog.Application.Interfaces.Repositories
         /// <param name="ct">Cancellation token.</param>
         /// <returns>True if the user was found and updated; otherwise false.</returns>
         Task<bool> UpdateFieldPollingIntervalAsync(Guid id, int intervalSeconds, CancellationToken ct = default);
+
+        /// <summary>
+        /// Retrieves a paginated list of users with their device counts.
+        /// Executes as a single database round-trip with COUNT and paging in one query.
+        /// </summary>
+        /// <param name="page">Page number, starting from 1.</param>
+        /// <param name="pageSize">Number of users per page. Recommended max: 100.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// A tuple containing:
+        /// <list type="bullet">
+        /// <item><description><c>Users</c> — collection of user projections with Id, Name, AppUserId, IsDeleted, and DeviceCount.</description></item>
+        /// <item><description><c>TotalCount</c> — total number of users matching the query, used for pagination metadata.</description></item>
+        /// </list>
+        /// </returns>
+        Task<(IEnumerable<UserWithDevicesCountDto> Users, int TotalCount)> GetUsersPaginatedAsync(int page, int pageSize, CancellationToken ct = default);
     }
 }

@@ -1,5 +1,6 @@
 ﻿using DeviceLog.Application.Interfaces.Repositories;
 using DeviceLog.Application.Mapping;
+using DeviceLog.Contracts.DTO.Device;
 using DeviceLog.Domain.Models;
 using DeviceLog.Infrastructure.Identity.Supply;
 using Microsoft.EntityFrameworkCore;
@@ -169,6 +170,51 @@ namespace DeviceLog.Infrastructure.Repositories
                 .Include(d => d.User)
                 .Select(e => e.ToModel())
                 .ToListAsync(ct);
+        }
+
+        /// <inheritdoc/>
+        public async Task<IEnumerable<UserWithDevicesCountDto>> GetUsersWithDeviceCountAsync(CancellationToken ct = default)
+        {
+            return await _dbContext.UsersEntity
+                .AsNoTracking()
+                .Select(u => new UserWithDevicesCountDto
+                {
+                    Id = u.Id,
+                    Name = u.Name,
+                    AppUserId = u.AppUserId,
+                    IsDeleted = u.IsDeleted,
+                    DeviceCount = u.Devices.Count
+                })
+                .ToListAsync(ct);
+        }
+
+        /// <inheritdoc/>
+        public async Task<(IEnumerable<DeviceModel> Devices, int TotalCount)> GetDevicesPaginatedAsync(int page, int pageSize, CancellationToken ct = default)
+        {
+            var query = _dbContext.DevicesEntity
+                .AsNoTracking()
+                .OrderBy(d => d.Name)
+                .Select(d => new DeviceModel
+                {
+                    Id = d.Id,
+                    Name = d.Name,
+                    Ip = d.Ip,
+                    IsMonitoringEnabled = d.IsMonitoringEnabled,
+                    IsOnline = d.IsOnline,
+                    LastSeen = d.LastSeen,
+                    Location = d.Location,
+                    UserId = d.UserId,
+                    User = d.User != null ? d.User.ToModel() : null
+                });
+
+            var totalCount = await query.CountAsync(ct);
+
+            var devices = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (devices, totalCount);
         }
     }
 }
