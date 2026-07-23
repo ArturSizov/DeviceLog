@@ -35,6 +35,7 @@ namespace DeviceLog.Infrastructure.Configurations
             builder.HasOne(x => x.User)
                 .WithMany(u => u.Devices)
                 .HasForeignKey(x => x.UserId)
+                .IsRequired()
                 .OnDelete(DeleteBehavior.Cascade);
             
             builder.HasIndex(x => x.UserId);

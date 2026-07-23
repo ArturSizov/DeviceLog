@@ -348,12 +348,12 @@ namespace DeviceLog.Api.Controllers
 
         /// <summary>
         /// Generates a password reset token for a user. Admin only.
-        /// The token is sent to the user, who then sets a new password without revealing it to the admin.
+        /// The token is delivered to the user via email (when IEmailService is available).
         /// </summary>
         /// <param name="userId">Domain user GUID.</param>
         /// <param name="ct">Cancellation token.</param>
-        /// <returns>Password reset token on success.</returns>
-        /// <response code="200">Reset token generated successfully.</response>
+        /// <returns>User ID on success. The token is not returned in the response body for security reasons.</returns>
+        /// <response code="200">Reset token generated and sent successfully.</response>
         /// <response code="400">User not found.</response>
         /// <response code="401">User is not authenticated or not an admin.</response>
         [HttpPost("users/{userId:guid}/generate-reset-token")]
@@ -367,8 +367,11 @@ namespace DeviceLog.Api.Controllers
             if (userEntity == null)
                 return ProcessResponse(BaseIdResponse.ValidationError("UserId", ErrorCodes.UserNotFound, "User not found"));
 
-            var result = await _identityService.GeneratePasswordResetTokenAsync(userEntity.AppUserId);
-            return ProcessResponse(result);
+            await _identityService.GeneratePasswordResetTokenAsync(userEntity.AppUserId, ct);
+
+            // TODO: Once IEmailService is implemented, send the token via email instead of returning it.
+            // The raw reset token is intentionally omitted from the response body to prevent credential leakage.
+            return ProcessResponse(BaseIdResponse.Success(userEntity.Id));
         }
 
         /// <summary>

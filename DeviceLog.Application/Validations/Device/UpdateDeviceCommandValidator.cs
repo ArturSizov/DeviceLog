@@ -28,11 +28,8 @@ namespace DeviceLog.Application.Validations.Device
                 .SetValidator(ipValidator);
 
             RuleFor(x => x.UserId)
-                .NotNull()
-                .WithErrorCode(ErrorCodes.UserIdRequired)
-                .WithMessage("The User ID must be filled in")
                 .MustAsync(async (userId, ct) =>
-         await unitOfWork.UsersRepository.ExistsUserAsync(userId, ct))
+                    await unitOfWork.UsersRepository.ExistsUserAsync(userId, ct))
                 .WithErrorCode(ErrorCodes.UserNotFound)
                 .WithMessage("Specified user does not exist");
         }

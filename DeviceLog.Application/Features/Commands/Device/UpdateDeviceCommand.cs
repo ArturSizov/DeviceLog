@@ -13,5 +13,5 @@ namespace DeviceLog.Application.Features.Commands.Device
     /// <param name="UserId">New owner's identity user GUID. Nullable for validation purposes.</param>
     /// <param name="Location">Updated physical or logical location. Optional.</param>
     /// <param name="IsMonitoringEnabled">Whether background ping monitoring is active.</param>
-    public record UpdateDeviceCommand(Guid Id, string Name, string Ip, Guid? UserId, string? Location, bool IsMonitoringEnabled) : IRequest<BaseIdResponse>;
+    public record UpdateDeviceCommand(Guid Id, string Name, string Ip, Guid UserId, string? Location, bool IsMonitoringEnabled) : IRequest<BaseIdResponse>;
 }

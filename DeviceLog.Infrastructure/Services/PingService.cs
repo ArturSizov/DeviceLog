@@ -15,8 +15,12 @@ namespace DeviceLog.Infrastructure.Services
             try
             {
                 using var ping = new Ping();
-                var reply = await ping.SendPingAsync(ip, timeoutMs);
+                var reply = await ping.SendPingAsync(IPAddress.Parse(ip), timeout: TimeSpan.FromMilliseconds(timeoutMs), cancellationToken: ct);
                 return reply.Status == IPStatus.Success;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
             }
             catch
             {
@@ -30,9 +34,7 @@ namespace DeviceLog.Infrastructure.Services
             try
             {
                 using var ping = new Ping();
-                var reply = await ping.SendPingAsync(ip, 1000);
-
-                ct.ThrowIfCancellationRequested();
+                var reply = await ping.SendPingAsync(IPAddress.Parse(ip), timeout: TimeSpan.FromMilliseconds(1000), cancellationToken: ct);
 
                 return (reply.Status == IPStatus.Success, reply.Status == IPStatus.Success ? reply.RoundtripTime : null);
             }

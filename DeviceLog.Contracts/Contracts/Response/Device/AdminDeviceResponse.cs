@@ -2,7 +2,7 @@
 {
     public class AdminDeviceResponse : DeviceResponse
     {
-        public Guid? UserId { get; init; }
+        public Guid UserId { get; init; }
         public string OwnerName { get; init; } = null!;
     }
 }

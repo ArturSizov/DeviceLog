@@ -95,7 +95,7 @@ namespace DeviceLog.Infrastructure.Repositories
         }
 
         /// <inheritdoc/>
-        public async Task<Guid> CreateAsync(string name, string ip, Guid? userId, string? location, bool isMonitoringEnabled = true, CancellationToken ct = default)
+        public async Task<Guid> CreateAsync(string name, string ip, Guid userId, string? location, bool isMonitoringEnabled = true, CancellationToken ct = default)
         {
             var entity = new DeviceEntity
             {
@@ -122,7 +122,7 @@ namespace DeviceLog.Infrastructure.Repositories
         }
 
         /// <inheritdoc/>
-        public async Task<bool> UpdateFieldsAsync(Guid id, string name, string ip, Guid? userId, string? location, bool isMonitoringEnabled, CancellationToken ct = default)
+        public async Task<bool> UpdateFieldsAsync(Guid id, string name, string ip, Guid userId, string? location, bool isMonitoringEnabled, CancellationToken ct = default)
         {
 
             var rowsAffected = await _dbContext.DevicesEntity

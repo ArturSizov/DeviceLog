@@ -49,6 +49,10 @@ namespace DeviceLog.Application.Tests.Handlers
                 .Setup(r => r.DeleteAsync(deviceId, It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);
 
+            _unitOfWorkMock
+                .Setup(u => u.CompleteAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
+
             // Act
             var result = await _handler.Handle(new DeleteDeviceCommand(deviceId), CancellationToken.None);
 

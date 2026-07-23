@@ -23,9 +23,21 @@ namespace DeviceLog.Application.Validations.AppUser
                 .NotEmpty()
                 .WithErrorCode(ErrorCodes.PasswordTooShort)
                 .WithMessage("Password is required")
-                .MinimumLength(6)
+                .MinimumLength(8)
                 .WithErrorCode(ErrorCodes.PasswordTooShort)
-                .WithMessage("Password must be at least 6 characters");
+                .WithMessage("Password must be at least 8 characters")
+                .Matches("[A-Z]")
+                .WithErrorCode(ErrorCodes.PasswordTooShort)
+                .WithMessage("Password must contain at least one uppercase letter")
+                .Matches("[a-z]")
+                .WithErrorCode(ErrorCodes.PasswordTooShort)
+                .WithMessage("Password must contain at least one lowercase letter")
+                .Matches("[0-9]")
+                .WithErrorCode(ErrorCodes.PasswordTooShort)
+                .WithMessage("Password must contain at least one digit")
+                .Matches("[^a-zA-Z0-9]")
+                .WithErrorCode(ErrorCodes.PasswordTooShort)
+                .WithMessage("Password must contain at least one special character");
         }
     }
 }

@@ -299,7 +299,7 @@ namespace DeviceLog.Infrastructure.Identity.Services
         {
             var user = await _userManager.FindByEmailAsync(email);
             if (user == null)
-                return BaseIdResponse.ValidationError("Email", ErrorCodes.UserNotFound, "User not found");
+                return BaseIdResponse.Success(Guid.Empty);
 
             var token = await _userManager.GeneratePasswordResetTokenAsync(user);
 
@@ -313,13 +313,13 @@ namespace DeviceLog.Infrastructure.Identity.Services
         {
             var user = await _userManager.FindByEmailAsync(email);
             if (user == null)
-                return BaseIdResponse.ValidationError("Email", ErrorCodes.UserNotFound, "User not found");
+                return BaseIdResponse.ValidationError("Token", ErrorCodes.TokenExpired, "Invalid or expired reset token");
 
             var result = await _userManager.ResetPasswordAsync(user, token, newPassword);
 
             return result.Succeeded
                 ? BaseIdResponse.Success(user.Id)
-                : BaseIdResponse.ValidationError("Password", ErrorCodes.ValidationFailed, result.Errors.First().Description);
+                : BaseIdResponse.ValidationError("Token", ErrorCodes.TokenExpired, "Invalid or expired reset token");
         }
     }
 }
